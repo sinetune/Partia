@@ -1217,7 +1217,7 @@ void Engine::observe(Meter& m, int group, int unit) const {
     return;
   m.note = newest->key;
   if (plan.master.active && plan.master.shape == Shape::random)
-    m.randomMaster = {lfoSession, 0, plan.master.once ? 0. : std::floor(clock * plan.master.rate + plan.master.phase)};
+    m.randomMaster = {lfoSession, 0, plan.master.tracePosition(clock * plan.master.rate)};
   m.position = newest->pos;
   size_t dest = 0;
   for (size_t i = 0; i < plan.layers.size(); i++) {
@@ -1228,7 +1228,7 @@ void Engine::observe(Meter& m, int group, int unit) const {
     if (at >= 0 && l.steps[at].on && l.steps[at].lfo.shape == Shape::random) {
       const auto& c = st.cells[at];
       const auto& o = l.steps[at].lfo;
-      m.randomSteps[i] = {c.lfoSeed, at, o.once ? 0. : std::floor(c.clock + o.phase)};
+      m.randomSteps[i] = {c.lfoSeed, at, o.tracePosition(c.clock)};
     }
     for (size_t k = 0; k < l.ids.size() && dest + 2 < m.visual.size(); k++, dest += 3) {
       if (l.tap < 0 || !l.active)

@@ -132,6 +132,8 @@ static Lfo lfo(const Json& j) {
   o.rate = number(j, "rate", .005, 40);
   o.phase = number(j, "phase", -360, 360) / 360;
   o.step = number(j, "step", -360, 360) / 360;
+  if (j.contains("smoothing"))
+    o.smoothing = number(j, "smoothing", 0, 1);
   o.depth = number(j, "depth", -4800, 4800);
   o.points = arr(j, "points", 256).get<Doubles>();
   check(o.points.size() >= 2, "Empty LFO curve");

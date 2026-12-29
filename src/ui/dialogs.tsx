@@ -5,6 +5,7 @@ import {Check,AudioLines,CornerDownRight,ArrowRight,ArrowLeftRight,Music2,Plus,S
 import {S} from './studio'
 import {Modal,Select,Knob,Slider,IconButton,Switch,NumberField,useFrame,useCanvas,setup,pct,ms,round,signed,type Opt} from './controls'
 import {shapeOptions,LfoGraph} from './editor'
+import {randomSmoothing} from './curve'
 import {kindOptions,groups} from './workbench'
 import {cut} from '../platform/audio'
 import {hz,noteName,partialName,MAX_FREE,MAX_HARMONICS,MAX_GROUPS,clamp,gainToDb,dbToGain,includes,colors,type Group,type ClipKey,type FilterType,type RouteKind,uid} from '../dsp/model'
@@ -210,6 +211,7 @@ function Master(){
    <Knob label="速率" min={.02} max={20} step={.01} log value={l.rate} unit=" Hz" set={v=>set({rate:v})}/>
    <Knob label="Morph 深度" min={-1} max={1} value={l.depth} format={pct} step={.01} set={v=>set({depth:v,active:true})}/>
    <Knob label="初相位" min={0} max={360} value={l.phase} step={1} unit="°" set={v=>set({phase:v})}/>
+   {l.shape==='random'&&<Knob {...randomSmoothing(l,set)}/>}
   </div>
   <p class="hint">点击加点，按 Shift 微调，按 Alt 拖动弯曲。主旋钮是变形中心，组内固定的 Morph 不受这条 LFO 影响。</p>
   <div class="modal-actions"><button class="action" onClick={()=>set({depth:0})}>深度归零</button><button class="action primary" onClick={()=>S.close()}>完成</button></div>

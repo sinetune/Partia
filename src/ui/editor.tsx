@@ -342,7 +342,7 @@ export function EnvGraph({env,set}:{env:Env;set:(v:Partial<Env>)=>void}){
  }
  return <div class="well envelope-graph"><canvas ref={ref} onPointerDown={e=>drag(e)} title="拖动四个控制点调整包络"/></div>
 }
-import {LfoGraph} from './curve'
+import {LfoGraph,randomSmoothing} from './curve'
 export {LfoGraph}
 export function ModPanels(){
  const {g}=S,o=g.lfo,env=g.env
@@ -375,6 +375,7 @@ export function ModPanels(){
     <Knob label="深度" value={o.depth} min={a} max={b} step={step} init={def} unit={unit} format={unit?undefined:pct} set={v=>change({depth:v})}/>
     <Knob label="起始相位" value={o.phase} min={0} max={360} init={0} step={1} unit="°" set={v=>change({phase:v})}/>
     <Knob label="分音相差" value={o.step} min={-180} max={180} init={0} step={1} unit="°" set={v=>change({step:v})}/>
+    {o.shape==='random'&&<Knob {...randomSmoothing(o,change)}/>}
     <div class="lfo-flags"><button class={o.retrigger?'mini on':'mini'} title="按键时重新触发" onClick={()=>change({retrigger:!o.retrigger})}>重触发</button><button class={o.once?'mini on':'mini'} onClick={()=>change({once:!o.once})}>单次</button></div>
    </div>
   </section>

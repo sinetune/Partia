@@ -566,7 +566,11 @@ class GraphRenderer {
   }
  }
 }
-export type RandomTrace=Record<string,[seed:number,cycle:number]>
+export type RandomTrace=Record<string,[seed:number,position:number]>
+function tracePosition(o:LFO,clock:number){
+ const t=clock+o.phase/360
+ return o.once?0:o.smoothing?t:Math.floor(t)
+}
 export type Meter={notes:number;peakL:number;peakR:number;position:number;levels:Record<string,number>;oscillators:number;hot:boolean;note:number;held:number;amount:number;randomTrace?:RandomTrace}
 export class Engine {
  current:GraphRenderer;prev:GraphRenderer|null=null
@@ -647,14 +651,14 @@ export class Engine {
   const p=this.plan.patch
   if(latest){
    if(p.master.active&&p.master.shape==='random')
-    (randomTrace??={}).master=[this.session,p.master.once?0:Math.floor(this.current.clock*p.master.rate+p.master.phase/360)]
+    (randomTrace??={}).master=[this.session,tracePosition(p.master,this.current.clock*p.master.rate)]
    for(let i=0;i<this.plan.layers.length;i++){
     const {g,program}=this.plan.layers[i]
     for(let j=0;j<program.control;j++){
      const u=program.steps[j].u
      if(u.kind!=='lfo'||!u.on)continue
      const o=unitLfo(g,u),c=latest.states[i].cells[j]
-     if(o.shape==='random')(randomTrace??={})[g.id+':'+u.id]=[c.lfoSeed,o.once?0:Math.floor(c.clock+o.phase/360)]
+     if(o.shape==='random')(randomTrace??={})[g.id+':'+u.id]=[c.lfoSeed,tracePosition(o,c.clock)]
     }
    }
   }

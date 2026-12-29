@@ -18,6 +18,8 @@ export type Target='gain'|'pitch'|'pan'|'morph'|'position'|'rate'|'index'|'modul
 export interface Env { a:number; d:number; s:number; r:number }
 export interface LFO {
  active:boolean; shape:Shape; rate:number; depth:number; step:number; phase:number; target:Target
+ /** Fraction of each random cycle spent easing toward the next sample. */
+ smoothing?:number
  retrigger:boolean; points:number[]; positions?:number[]; bends?:number[]; once:boolean
 }
 export const OPS = {

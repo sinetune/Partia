@@ -172,8 +172,12 @@ struct Lfo {
   uint32_t stream = 0;
   bool retrigger = true, active = false, once = false;
   Shape shape = Shape::sine;
-  double rate = 1, phase = 0, step = 0, depth = 0;
+  double rate = 1, phase = 0, step = 0, depth = 0, smoothing = 0;
   Doubles points, positions, bends;
+  double tracePosition(double clock) const {
+    const double t = clock + phase;
+    return once ? 0. : smoothing ? t : std::floor(t);
+  }
   double eval(double t, uint32_t seed) const {
     const double x = once ? clamp(t) : wrap(t);
     switch (shape) {
@@ -189,7 +193,11 @@ struct Lfo {
       return x < .5 ? 1 : -1;
     case Shape::random: {
       const uint32_t index = once ? 0u : uint32_t(int64_t(std::floor(t)));
-      return double(mix32(seed + (index + 1u) * 0x9e3779b9u)) / 2147483648. - 1;
+      const double a = double(mix32(seed + (index + 1u) * 0x9e3779b9u)) / 2147483648. - 1;
+      if (once || !smoothing || x <= 1 - smoothing)
+        return a;
+      const double b = double(mix32(seed + (index + 2u) * 0x9e3779b9u)) / 2147483648. - 1;
+      return a + (b - a) * smooth((x - (1 - smoothing)) / smoothing);
     }
     case Shape::curve: {
       int n = int(points.size()) - 1;

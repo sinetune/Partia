@@ -9,7 +9,7 @@ import {lfoVal} from '../dsp/math'
 import {S} from './studio'
 import {useFrame,setup,type NumberProps,IconButton,Slider,NumberField,Select,Switch,pct,ms,round,formatPan} from './controls'
 import {LfoGraph,EnvGraph,shapeOptions} from './editor'
-import {RandomPreview} from './curve'
+import {RandomPreview,randomSmoothing} from './curve'
 import {categories,tint,possible} from './grid-layout'
 import {palette} from './patchbay'
 import {goto} from './inspector'
@@ -126,6 +126,7 @@ function Params({n}:{n:Unit}){
    <Select title="节点波形" options={shapeOptions} value={o.shape} set={shape=>change({shape})}/>
    <LfoGraph o={o} set={change} node={id}/>
    <Row {...main!}/>
+   {o.shape==='random'&&<Row {...randomSmoothing(o,change)}/>}
    <Row label="起始相位" min={-360} max={360} unit="°" value={o.phase} step={1} set={phase=>change({phase})}/>
    <Row label="分音相差" min={-360} max={360} unit="°" value={o.step} step={1} set={step=>change({step})}/>
    <div class="row"><button class={'mini'+(o.retrigger?' on':'')} onClick={()=>change({retrigger:!o.retrigger})}>重触发</button><button class={'mini'+(o.once?' on':'')} onClick={()=>change({once:!o.once})}>单次</button></div>
@@ -213,8 +214,9 @@ function Probe({n}:{n:Unit}){
  },[group,n.id])
  useFrame(()=>{
   if(!canvas.current||!status.current)return
-  const {ctx,w,h}=setup(canvas.current)
   const data=S.audio.active?S.audio.probe:undefined
+  if(n.kind==='lfo'&&data&&data===last.current)return
+  const {ctx,w,h}=setup(canvas.current)
   ctx.strokeStyle='#344151';ctx.lineWidth=1
   ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke()
   if(!data){
@@ -251,7 +253,7 @@ function Probe({n}:{n:Unit}){
    }
    status.current.textContent=control?String(round(data[0],3)):peak>1e-6?round(20*Math.log10(peak),1)+' dB':'−∞ dB'
   }
- },40)
+ },n.kind==='lfo'?0:40)
  return <div class="ge-probe" style={{color:palette[type]}}>
   <div class="row between"><span>当前声部 · {type==='partial'?'分音':type==='audio'?'音频':'控制'}</span><span class="num" ref={status}/></div>
   <canvas ref={canvas}/>

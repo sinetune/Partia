@@ -35,7 +35,13 @@ export function lfoVal(o:LFO,time:number,seed=previewSeed){
   case 'rise':return x*2-1
   case 'fall':return 1-2*x
   case 'square':return x<.5?1:-1
-  case 'random':return noise(seed,o.once?0:Math.floor(time))
+  case 'random':{
+   const index=o.once?0:Math.floor(time),a=noise(seed,index),width=o.smoothing??0
+   // Keep the existing anchors and the timing of every trigger. Only the
+   // last "width" part of the cycle moves, with zero slope at both ends.
+   if(o.once||width===0||x<=1-width)return a
+   return a+(noise(seed,index+1)-a)*smooth((x-(1-width))/width)
+  }
   case 'curve':return curveValue(o,x)
  }
 }

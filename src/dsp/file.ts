@@ -13,6 +13,7 @@ const bool=v.boolean(),name=v.pipe(v.string(),v.maxLength(120))
 const id=v.pipe(v.string(),v.regex(/^[a-zA-Z0-9-]{1,32}$/))
 const target=v.picklist(['gain','pitch','pan','morph','position','rate','index','module'])
 const lfo=v.object({
+ smoothing:v.optional(num(0,1)),
  active:bool,shape:v.picklist(['sine','triangle','rise','fall','square','curve','random']),rate:num(.005,40),depth:num(-4800,4800),
  positions:v.optional(v.pipe(v.array(num(0,1)),v.maxLength(256))),bends:v.optional(v.pipe(v.array(num(-1,1)),v.maxLength(255))),
  step:num(-360,360),phase:num(-360,360),target,retrigger:bool,once:bool,points:v.pipe(v.array(num(-1,1)),v.minLength(2),v.maxLength(256))
@@ -61,6 +62,7 @@ const patch=v.object({
 const clip=v.object({name,rate:int(8000,192000),factory:v.optional(v.picklist(['alloy','vowel','haze','dust','test']))})
 const info=v.object({patch,clip})
 function checkCurve(o:Patch['master']){
+ if(o.smoothing!==undefined&&(!Number.isFinite(o.smoothing)||o.smoothing<0||o.smoothing>1))throw Error('随机 LFO 平滑度必须在 0% 到 100% 之间')
  const n=o.points.length,x=o.positions
  if(x&&(x.length!==n||x[0]!==0||x[n-1]!==1||x.some((v,i)=>i>0&&v<=x[i-1])))throw Error('LFO 曲线横坐标必须从 0 到 1 严格递增')
  if(o.bends&&o.bends.length!==n-1)throw Error('LFO 曲线段数错误')
