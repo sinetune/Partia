@@ -1,0 +1,202 @@
+
+> partia-spectral-lab@0.6.0 verify
+> npm run check && npm run test:edge && npm run test:stress
+
+
+> partia-spectral-lab@0.6.0 check
+> npm run typecheck && npm run test && npm run build && npm run test:browser
+
+
+> partia-spectral-lab@0.6.0 typecheck
+> tsc --noEmit
+
+
+> partia-spectral-lab@0.6.0 test
+> tsx tests/dsp.test.ts && tsx tests/patchbay.test.ts && tsx tests/grid.test.ts
+
+✓ H1→B geometric interpolation and measured frequency
+✓ Low tones / silence / impulse / very short noise / 96 kHz
+✓ Every preset and its source render and survive .partia save / load
+✓ Fresh note and release, overload admission and Note Off ownership
+✓ Independent overlapping groups and ±20 cent beating
+✓ Frequency selection uses the input at the current processing stage
+✓ Freeze holds position, never holds phase, playback works in reverse
+✓ All six route rules, overrides and arbitrary weights
+✓ Audio-rate FM, PM, AM, RM and mute vs disabled
+✓ Dense signed matrix agrees with the scalar path, all modulation types
+✓ Cycle protection and deliberate routing regression
+✓ Rendered samples are independent of UI; 1×, 2× and 4× stable
+✓ Splitting a modulated layer preserves relative LFO ranks and PCM
+✓ An unsafe patch cannot displace an active graph; play resumes after release
+✓ Modulation of LFO rate and actual block length are respected
+15 DSP checks passed
+12 preset PTA4 / PTA5 round trips and identical stereo samples with layout
+output mute, cycle guard, direct parameter modulation and cross-group module ID remapping passed
+subgraph duplication preserves internal modulation references
+✓ all nine legacy programs expand and round-trip as PTA5
+✓ parallel oscillator, isolated pan, two ADSRs, two LFOs and release duration
+✓ all four audio-rate inputs, operator reroute, VCA, unplug, delete, cycle and type guards
+✓ empty patch, standalone sine, phase migration and note-off
+✓ LFO retriggers ADSR, post-oscillator VCA releases, cross-group control source selection
+✓ a live note released before its first block renders a short audible attack
+
+> partia-spectral-lab@0.6.0 build
+> node scripts/build.mjs
+
+Partia.html 494 KiB, standalone
+
+> partia-spectral-lab@0.6.0 test:browser
+> node tests/browser.mjs && node tests/blueprint.mjs && node tests/grid.mjs
+
+159.0.8154.113 <project>/dist/Partia.html
+background worker loaded blob:null/b7b0f73b-a
+layout { secure: true, brand: 'PARTIA · 分音合成器', canvases: 6 }
+verified short first tap
+first note {
+  peak: 0.2643362283706665,
+  voices: 1,
+  note: 48,
+  pos: 0.115,
+  load: 0.1622340425531915,
+  fault: undefined
+}
+verified real worklet, hold, drawing, scrubbing, freeze and LFO
+verified free Hz, overlapping, splitting and undo/redo
+verified insert, reorder, duplicate and partial send
+verified six matrices, live mode switching and signed overrides
+verified cycle guard, audio/control link and .partia recall 497014
+verified stereo crop, original/reconstruction and 24-bit export 969380
+passed: offline file, no external requests or JS errors, voice budget, no stuck keys
+move/undo/redo sent zero DSP plans
+modules, modulation, cycle guard, partial inheritance
+blueprint recall, cut and navigation passed
+live silence, oscillator, independent LFO/ADSR, PM, cycle guard and deletion
+rerouting and subgraph copy/delete/undo verified
+3 playable demos, blank canvas, drag-from-port and processor insertion
+PTA5 recalled, legacy processor editable and no page errors
+
+> partia-spectral-lab@0.6.0 test:edge
+> node tests/browser.mjs edge && node tests/blueprint.mjs edge && node tests/grid.mjs edge
+
+159.0.4402.78 <project>/dist/Partia.html
+background worker loaded blob:null/0ff67789-3
+layout { secure: true, brand: 'PARTIA · 分音合成器', canvases: 6 }
+verified short first tap
+first note {
+  peak: 0.2643362283706665,
+  voices: 1,
+  note: 48,
+  pos: 0.115,
+  load: 0.14893617021276595,
+  fault: undefined
+}
+verified real worklet, hold, drawing, scrubbing, freeze and LFO
+verified free Hz, overlapping, splitting and undo/redo
+verified insert, reorder, duplicate and partial send
+verified six matrices, live mode switching and signed overrides
+verified cycle guard, audio/control link and .partia recall 497015
+verified stereo crop, original/reconstruction and 24-bit export 969380
+passed: offline file, no external requests or JS errors, voice budget, no stuck keys
+move/undo/redo sent zero DSP plans
+modules, modulation, cycle guard, partial inheritance
+blueprint recall, cut and navigation passed
+live silence, oscillator, independent LFO/ADSR, PM, cycle guard and deletion
+rerouting and subgraph copy/delete/undo verified
+3 playable demos, blank canvas, drag-from-port and processor insertion
+PTA5 recalled, legacy processor editable and no page errors
+
+> partia-spectral-lab@0.6.0 test:stress
+> node tests/stress.mjs
+
+{"iterations":60,"rewires":0,"browser":"159.0.8154.113","wallSeconds":61.38430000001192,"clockSeconds":61.37866666666666,"reports":1439,"absMax":0.5550945997238159,"silent":0,"pending":0,"peakVoices":2,"measuredMedian":0.0851063829787234,"measuredMax":0.14893617021276595,"error":[]}
+
+> partia-spectral-lab@0.6.0 test:stress:grid
+> node tests/stress.mjs --grid
+
+{"iterations":76,"rewires":76,"browser":"159.0.8154.113","wallSeconds":60.758,"clockSeconds":60.752,"reports":1424,"absMax":0.3101052939891815,"silent":0,"pending":0,"peakVoices":3,"measuredMedian":0.15824468085106383,"measuredMax":0.24601063829787234,"error":[]}
+
+> partia-spectral-lab@0.6.0 test:layout
+> node tests/inspect.mjs
+
+PARTIA
+ADDITIVE SYNTH
+Glass Current
+SPACE 试听
+导出 WAV
+启用音频
+蓝图
+
+files [ true, 'function', 6 ]
+hold 音频已开 48 kHz
+1 / 4
+预算
+6% []
+layout [ 1440, 900 ] [ 1440, 900 ]
+layout [ 1280, 720 ] [ 1280, 720 ]
+layout [ 1100, 768 ] [ 1100, 768 ]
+layout [ 390, 844 ] [ 390, 1659 ]
+蓝图 fits 1440 900
+蓝图 fits 1280 720
+蓝图 fits 1100 768
+蓝图 fits 390 844
+组内节点 fits 1440 900
+组内节点 fits 1280 720
+组内节点 fits 1100 768
+组内节点 fits 390 844
+
+grid-units
+✓ all nine legacy programs expand and round-trip as PTA5
+✓ parallel oscillator, isolated pan, two ADSRs, two LFOs and release duration
+✓ all four audio-rate inputs, operator reroute, VCA, unplug, delete, cycle and type guards
+✓ empty patch, standalone sine, phase migration and note-off
+✓ LFO retriggers ADSR, post-oscillator VCA releases, cross-group control source selection
+✓ a live note released before its first block renders a short audible attack
+✓ 30 library kinds can be added, patched, saved, rendered and removed
+
+grid-timbre
+
+> partia-spectral-lab@0.6.0 test:timbre
+> tsx tests/timbre.ts
+
+Glass Current -10.8 -22.1 163680
+Vowel Drift -9.8 -22.9 149280
+Silver Mist -16.8 -29.8 222240
+Dust Collider -16.5 -37.3 146400
+Phase Engine -12 -22.2 149280
+Split Octave -9.5 -19.8 149280
+Ring Signal -14.2 -23 149280
+Morph Check -18.7 -21.9 140160
+Init Saw -14.5 -22.6 149280
+Twin Orbit -15.6 -26.4 188640
+Pulse Relay -22.1 -32.5 138480
+Soft Sweep -16.7 -28 163680
+
+grid-exports
+work/v05.html work/v05.partia 173280 frames peak 2655538
+dist/Partia.html work/v05.partia 173280 frames peak 2655538
+max diff 24-bit channel 0 1
+max diff 24-bit channel 1 1
+dist/Partia.html qa/chrome/grid.partia 158880 frames peak 864339
+
+cold-grid
+0 {"peak":0.2341618537902832,"on":1,"seen":21,"notes":0}
+1 {"peak":0.2341618537902832,"on":1,"seen":21,"notes":0}
+2 {"peak":0.2341618537902832,"on":1,"seen":22,"notes":0}
+3 {"peak":0.2341618537902832,"on":1,"seen":21,"notes":0}
+4 {"peak":0.2341618537902832,"on":1,"seen":22,"notes":0}
+5 {"peak":0.2341618537902832,"on":1,"seen":21,"notes":0}
+6 {"peak":0.2341618537902832,"on":1,"seen":21,"notes":0}
+7 {"peak":0.2341618537902832,"on":1,"seen":22,"notes":0}
+8 {"peak":0.2341618537902832,"on":1,"seen":22,"notes":0}
+9 {"peak":0.2341618537902832,"on":1,"seen":21,"notes":0}
+
+Legacy 0.5 vs 0.6, preset index, concatenated L/R length (both), peak absolute float error
+0 103680 103680 5.21540641784668e-8
+1 74880 74880 2.9802322387695312e-8
+2 220800 220800 2.9802322387695312e-8
+3 69120 69120 2.9802322387695312e-8
+4 74880 74880 0
+5 74880 74880 0
+6 74880 74880 0
+7 56640 56640 1.8519766831204265e-9
+8 74880 74880 0

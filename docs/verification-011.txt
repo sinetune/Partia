@@ -1,0 +1,87 @@
+Partia 0.11.0 · 2026-12-29 UTC+8 · Windows x64
+
+定向检查。未安装到系统目录，未改动 DAW 工程。
+
+
+> partia-spectral-lab@0.11.0 typecheck
+> tsc --noEmit
+
+0 s Cycle Saw peak 0.30032
+4 s Amber Motion peak 0.13469
+8 s Fold Atlas peak 0.12628
+
+> partia-spectral-lab@0.11.0 build
+> node scripts/build.mjs
+
+Partia.html 687 KiB
+
+
+> partia-spectral-lab@0.11.0 test:native:wavetable
+> tsx native/tests/wavetable.ts
+
+VST3 x64 loaded
+qa\wavetable\chord.bin 8 notes 48k/128, 288 callbacks, median 0.1474 ms p95 0.1566 ms peak 0.151026
+PASS
+vst3 wavetable vs scalar TS, maximum absolute difference 1.4901161193847656e-8
+CLAP x64 loaded
+qa\wavetable\chord.bin 8 notes 48k/128, 288 callbacks, median 0.1322 ms p95 0.1445 ms peak 0.151026
+PASS
+clap wavetable vs scalar TS, maximum absolute difference 2.2351741790771484e-8
+VST3 x64 loaded
+qa\periodic\chord.bin 8 notes 48k/128, 288 callbacks, median 0.0421 ms p95 0.0477 ms peak 0.37094
+PASS
+vst3 periodic vs scalar TS, maximum absolute difference 0
+VST3 x64 loaded
+../generated/factory13.bin 8 notes 48k/128, 288 callbacks, median 0.2431 ms p95 0.255 ms peak 0.37094
+PASS
+VST3 Wide Saw cache comparison, 81920 sample values max error 2.682209014892578e-07 rms 4.1154583290437906e-08
+
+> partia-spectral-lab@0.11.0 test:wavetable
+> tsx tests/wavetable.test.ts && node tests/wavetable.mjs
+
+PASS old Pulse Relay sine/PM PCM unchanged
+PASS cached partials, band transitions, uneven blocks and pitch bend fallback, key 45 max 2.682209014892578e-7
+PASS cached partials, band transitions, uneven blocks and pitch bend fallback, key 69 max 1.6391277313232422e-7
+PASS identical phase sharing, nonperiodic voices and fractional ratio fallback
+PASS full upload and parameter-only edit 4546095 51739 characters
+PASS spectral + phase Warp, bake and sweep, 32-frame WAV, live modulation and PTA9 round trip
+PASS live additive 查表生效 · 5 层
+PASS Chrome · modulated playback, Warp sweep, float WAV export/import, draw, frame edits, bake, undo, PTA9 recall
+
+CLAP x64 loaded
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Glass Current
+host MIDI peak 0.279591
+host key 69 lit, Note Off returned to silence and cleared key highlight
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Amber Motion
+PASS embedded custom table, modulation, live Warp edit, save, new instance restore and release
+PASS native periodic cache meter and held-note Morph fallback
+PASS
+PASS clap 120 host meters
+
+
+VST3 编辑器在本轮早期构建中的记录。正式包的双格式 PCM 对照及 CLAP 编辑器记录在上方。
+VST3 x64 loaded
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Glass Current
+host MIDI peak 0.279591
+host key 69 lit, Note Off returned to silence and cleared key highlight
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Amber Motion
+PASS embedded custom table, modulation, live Warp edit, save, new instance restore and release
+PASS
+PASS vst3 78 host meters
+
+周期查表开关的对照均使用此次发布的 VST3，48 kHz、128 帧，独立宿主关闭编辑器。
+MIDI 键号 45、47、49、51、53、55、57、59，力度 0.4。每次渲染 320 块，后 288 块计时，全部立体声采样用于比较。
+同版直接渲染 0.2431 ms，查表 0.0421 ms，均为回调耗时中位数，降低 82.7%。该值只描述本次短测。
+
+分发核对。Windows ZIP 五项和暂存目录一致，清单四项匹配。VST3 与 CLAP 和宿主实际加载的文件相同。
+6f5d4debeec8a5a0d04f7e33e242f9fc9fb0875e0b17bf1e438469e9a5c84c81  dist/Partia.html
+a6b1a1e5f29b5e6367a2a99a4ee26dd64283da253839745048e2f4fd0cca560c  dist/Partia-0.11.0-Windows-x64.zip
+07fe781bd0ab48a43e0806d26ea7e74bddc75f396cef0e48097f3b42dcc0dff1  dist/Partia-0.11.0-Examples.zip
+8d506c389762dd7c04c8dc5ab0864dd3defa34f56ad94f7a67bd3fe04149e6f4  Partia.clap
+281e5f6552cfcc32dc6dc7388709b7b7f4b0feab2679180aa8a7c4438a89c9e7  Partia.vst3/Contents/x86_64-win/Partia.vst3
+b2f68d1cb6b70c4b4ade53bb97a9c419fa7dad3fd161a5780e965f539b5945b3  INSTALL.zh-CN.txt
+1c844443d8a80a47fc9c07ffb98fbaa13a77d9e3093a4baf10d790d9cb490383  THIRD_PARTY.txt

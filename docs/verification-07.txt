@@ -1,0 +1,300 @@
+07-final
+
+> partia-spectral-lab@0.7.0 verify
+> npm run check && npm run test:edge && npm run test:stress
+
+
+> partia-spectral-lab@0.7.0 check
+> npm run typecheck && npm run test && npm run build && npm run test:browser
+
+
+> partia-spectral-lab@0.7.0 typecheck
+> tsc --noEmit
+
+
+> partia-spectral-lab@0.7.0 test
+> tsx tests/dsp.test.ts && tsx tests/patchbay.test.ts && tsx tests/grid.test.ts && tsx tests/features.test.ts
+
+✓ H1→B geometric interpolation and measured frequency
+✓ Low tones / silence / impulse / very short noise / 96 kHz
+✓ Every preset and its source render and survive .partia save / load
+✓ Fresh note and release, overload admission and Note Off ownership
+✓ Independent overlapping groups and ±20 cent beating
+✓ Frequency selection uses the input at the current processing stage
+✓ Freeze holds position, never holds phase, playback works in reverse
+✓ All six route rules, overrides and arbitrary weights
+✓ Audio-rate FM, PM, AM, RM and mute vs disabled
+✓ Dense signed matrix agrees with the scalar path, all modulation types
+✓ Cycle protection and deliberate routing regression
+✓ Rendered samples are independent of UI; 1×, 2× and 4× stable
+✓ Splitting a modulated layer preserves relative LFO ranks and PCM
+✓ An unsafe patch cannot displace an active graph; play resumes after release
+✓ Modulation of LFO rate and actual block length are respected
+15 DSP checks passed
+14 preset PTA4 / PTA5 / PTA6 round trips and identical stereo samples with layout
+output mute, cycle guard, direct parameter modulation and cross-group module ID remapping passed
+subgraph duplication preserves internal modulation references
+✓ all nine legacy programs expand and round-trip as PTA5
+✓ parallel oscillator, isolated pan, two ADSRs, two LFOs and release duration
+✓ all four audio-rate inputs, operator reroute, VCA, unplug, delete, cycle and type guards
+✓ empty patch, standalone sine, phase migration and note-off
+✓ LFO retriggers ADSR, post-oscillator VCA releases, cross-group control source selection
+✓ a live note released before its first block renders a short audible attack
+✓ 30 library kinds can be added, patched, saved, rendered and removed
+✓ isolated randomness, selection, free partial detune reference
+✓ nonuniform breakpoints, curve bends, six-partial sweep and rejection of invalid times
+✓ Unison coherent levels, stereo frequencies, oscillator counts, live state, sine and matrix modulation
+✓ per-thread voice estimates at 48 kHz [ 19, 32, 64 ]
+
+> partia-spectral-lab@0.7.0 build
+> node scripts/build.mjs
+
+Partia.html 542 KiB, standalone
+
+> partia-spectral-lab@0.7.0 test:browser
+> node tests/browser.mjs && node tests/blueprint.mjs && node tests/grid.mjs && node tests/editing.mjs
+
+159.0.8154.113 <project>/dist/Partia.html
+background worker loaded blob:null/1d1777b3-4
+layout { secure: true, brand: 'PARTIA · 分音合成器', canvases: 6 }
+verified short first tap
+first note {
+  peak: 0.2643362283706665,
+  voices: 1,
+  note: 48,
+  pos: 0.115,
+  load: 0.061170212765957445,
+  fault: undefined
+}
+verified real worklet, hold, drawing, scrubbing, freeze and LFO
+verified free Hz, overlapping, splitting and undo/redo
+verified insert, reorder, duplicate and partial send
+verified six matrices, live mode switching and signed overrides
+verified cycle guard, audio/control link and .partia recall 497013
+verified stereo crop, original/reconstruction and 24-bit export 969380
+passed: offline file, no external requests or JS errors, voice budget, no stuck keys
+move/undo/redo sent zero DSP plans
+modules, modulation, cycle guard, partial inheritance
+blueprint recall, cut and navigation passed
+live silence, oscillator, independent LFO/ADSR, PM, cycle guard and deletion
+rerouting and subgraph copy/delete/undo verified
+3 playable demos, blank canvas, drag-from-port and processor insertion
+PTA6 recalled, legacy processor editable and no page errors
+Delete on group, multiselect, cable and text editing, randomized fields and selections passed
+precise XY, shift, bend, deletion, undo and Unison/curve recall passed
+
+> partia-spectral-lab@0.7.0 test:edge
+> node tests/browser.mjs edge && node tests/blueprint.mjs edge && node tests/grid.mjs edge && node tests/editing.mjs edge
+
+159.0.4402.78 <project>/dist/Partia.html
+background worker loaded blob:null/e288ddcd-9
+layout { secure: true, brand: 'PARTIA · 分音合成器', canvases: 6 }
+verified short first tap
+first note {
+  peak: 0.2643362283706665,
+  voices: 1,
+  note: 48,
+  pos: 0.115,
+  load: 0.07313829787234043,
+  fault: undefined
+}
+verified real worklet, hold, drawing, scrubbing, freeze and LFO
+verified free Hz, overlapping, splitting and undo/redo
+verified insert, reorder, duplicate and partial send
+verified six matrices, live mode switching and signed overrides
+verified cycle guard, audio/control link and .partia recall 497015
+verified stereo crop, original/reconstruction and 24-bit export 969380
+passed: offline file, no external requests or JS errors, voice budget, no stuck keys
+move/undo/redo sent zero DSP plans
+modules, modulation, cycle guard, partial inheritance
+blueprint recall, cut and navigation passed
+live silence, oscillator, independent LFO/ADSR, PM, cycle guard and deletion
+rerouting and subgraph copy/delete/undo verified
+3 playable demos, blank canvas, drag-from-port and processor insertion
+PTA6 recalled, legacy processor editable and no page errors
+Delete on group, multiselect, cable and text editing, randomized fields and selections passed
+precise XY, shift, bend, deletion, undo and Unison/curve recall passed
+
+> partia-spectral-lab@0.7.0 test:stress
+> node tests/stress.mjs
+
+{"iterations":63,"rewires":0,"browser":"159.0.8154.113","wallSeconds":60.62130000001192,"clockSeconds":60.608,"reports":1421,"absMax":0.5445379614830017,"silent":0,"pending":0,"peakVoices":2,"measuredMedian":0.03590425531914894,"measuredMax":0.09308510638297873,"error":[]}
+
+> partia-spectral-lab@0.7.0 test:poly
+> node tests/poly.mjs && node tests/poly.mjs edge
+
+Glass Current 1 16 {"last":{"n":16,"peak":0.4399442970752716,"load":0.2579787234042553,"cap":16,"osc":1024},"errors":[],"zero":0}
+Glass Current 2 32 {"last":{"n":32,"peak":0.40431731939315796,"load":0.253769841518194,"cap":32,"drops":0,"lanes":[16,16],"osc":2048},"errors":[],"zero":0}
+Glass Current 4 64 {"last":{"n":64,"peak":0.5784035325050354,"load":0.23373015893120613,"cap":64,"drops":0,"lanes":[16,16,16,16],"osc":3053},"errors":[],"zero":0}
+Morph Check · 4x Unison 4 32 {"last":{"n":32,"peak":0.36330294609069824,"load":0.03611111108745847,"cap":32,"drops":0,"lanes":[8,8,8,8],"osc":128},"errors":[],"zero":0}
+Morph Check · 4x Unison 1 8 {"last":{"n":8,"peak":0.09268676489591599,"load":0.057180851063829786,"cap":8,"osc":32},"errors":[],"zero":0}
+Glass Current 1 16 {"last":{"n":16,"peak":0.4399442970752716,"load":0.2566489361702128,"cap":16,"osc":1024},"errors":[],"zero":0}
+Glass Current 2 32 {"last":{"n":32,"peak":0.40431731939315796,"load":0.2507936508646087,"cap":32,"drops":0,"lanes":[16,16],"osc":2048},"errors":[],"zero":0}
+Glass Current 4 64 {"last":{"n":64,"peak":0.7739098072052002,"load":0.26369047578838134,"cap":64,"drops":0,"lanes":[16,16,16,16],"osc":3053},"errors":[],"zero":0}
+Morph Check · 4x Unison 4 32 {"last":{"n":32,"peak":0.30796733498573303,"load":0.03492063484967701,"cap":32,"drops":0,"lanes":[8,8,8,8],"osc":128},"errors":[],"zero":0}
+Morph Check · 4x Unison 1 8 {"last":{"n":8,"peak":0.11826622486114502,"load":0.03723404255319149,"cap":8,"osc":32},"errors":[],"zero":0}
+
+> partia-spectral-lab@0.7.0 test:layout
+> node tests/inspect.mjs
+
+PARTIA
+ADDITIVE SYNTH
+Glass Current
+SPACE 试听
+导出 WAV
+启用音频
+蓝图
+
+files [ true, 'function', 6 ]
+hold 音频已开 48 kHz
+1 / 16
+预算
+4% []
+layout [ 1440, 900 ] [ 1440, 900 ]
+layout [ 1280, 720 ] [ 1280, 720 ]
+layout [ 1100, 768 ] [ 1100, 768 ]
+layout [ 390, 844 ] [ 390, 1659 ]
+蓝图 fits 1440 900
+蓝图 fits 1280 720
+蓝图 fits 1100 768
+蓝图 fits 390 844
+组内节点 fits 1440 900
+组内节点 fits 1280 720
+组内节点 fits 1100 768
+组内节点 fits 390 844
+
+> partia-spectral-lab@0.7.0 test:stress:grid
+> node tests/stress.mjs --grid
+
+{"iterations":77,"rewires":77,"browser":"159.0.8154.113","wallSeconds":60.82370000001788,"clockSeconds":60.821333333333335,"reports":1425,"absMax":0.3041689991950989,"silent":0,"pending":0,"peakVoices":3,"measuredMedian":0.08643617021276596,"measuredMax":0.15425531914893617,"error":[]}
+
+> partia-spectral-lab@0.7.0 test:stress:poly
+> node tests/poly.mjs --stress
+
+{"ms":60337,"moves":123,"reports":1388,"voices":48,"peak":0.833593487739563,"dropouts":0,"silent":0,"median":0.19563492097788387,"max":0.324007936413326,"errors":[]}
+
+
+07-features
+✓ isolated randomness, selection, free partial detune reference
+✓ nonuniform breakpoints, curve bends, six-partial sweep and rejection of invalid times
+✓ Unison coherent levels, stereo frequencies, oscillator counts, live state, sine and matrix modulation
+✓ per-thread voice estimates at 48 kHz [ 19, 32, 64 ]
+✓ Glass Current 8 notes pre-master merge max error 1.7881393432617188e-7
+✓ Phase Engine 8 notes pre-master merge max error 1.1920928955078125e-7
+✓ Wide Saw 6 notes pre-master merge max error 8.940696716308594e-8
+
+
+07-recall
+Glass Current 51840 5.960464477539063e-8
+Vowel Drift 37440 2.9802322387695312e-8
+Silver Mist 110400 7.450580596923828e-9
+Dust Collider 34560 1.4901161193847656e-8
+Phase Engine 37440 2.9802322387695312e-8
+Split Octave 37440 7.450580596923828e-8
+Ring Signal 37440 2.9802322387695312e-8
+Morph Check 28320 1.4901161193847656e-8
+Init Saw 37440 4.470348358154297e-8
+Twin Orbit 76800 4.470348358154297e-8
+Pulse Relay 26640 7.450580596923828e-9
+Soft Sweep 51840 2.9802322387695312e-8
+
+
+07-old
+global LFO nested drawing dialog and new preset screenshots OK
+work/v05.partia loaded and played Blueprint QA
+work/v06/grid.partia loaded and played Node QA
+qa/chrome/curve.partia loaded and played Curve + Unison
+
+
+07-timbre
+
+> partia-spectral-lab@0.7.0 test:timbre
+> tsx tests/timbre.ts
+
+Glass Current -10.8 -22.1 163680
+Vowel Drift -9.8 -22.9 149280
+Silver Mist -16.8 -29.8 222240
+Dust Collider -16.5 -37.3 146400
+Phase Engine -12 -22.2 149280
+Split Octave -9.5 -19.8 149280
+Ring Signal -14.2 -23 149280
+Morph Check -18.7 -21.9 140160
+Init Saw -14.5 -22.6 149280
+Twin Orbit -15.6 -26.4 188640
+Pulse Relay -22.1 -32.5 138480
+Soft Sweep -16.7 -28 163680
+Moving Notches -16.2 -26.2 156480
+Wide Saw -12.1 -24.5 171360
+
+
+07-profile-before
+{"name":"Glass Current","budget":4,"osc":512,"ms":1.0217,"load":38.3}
+{"name":"Init Saw","budget":4,"osc":964,"ms":1.1646,"load":43.7}
+{"name":"Twin Orbit","budget":4,"osc":988,"ms":1.1923,"load":44.7}
+{"name":"Phase Engine","budget":4,"osc":224,"ms":0.3007,"load":11.3}
+{"name":"Vowel Drift","budget":4,"osc":512,"ms":0.5524,"load":20.7}
+{"name":"Pulse Relay","budget":4,"osc":16,"ms":0.0454,"load":1.7}
+
+
+07-profile-after
+
+> partia-spectral-lab@0.7.0 test:profile
+> tsx tests/profile.ts
+
+{"name":"Glass Current","budget":16,"osc":512,"ms":0.2844,"load":10.7}
+{"name":"Init Saw","budget":13,"osc":964,"ms":0.3444,"load":12.9}
+{"name":"Twin Orbit","budget":13,"osc":988,"ms":0.5119,"load":19.2}
+{"name":"Phase Engine","budget":16,"osc":224,"ms":0.2886,"load":10.8}
+{"name":"Vowel Drift","budget":16,"osc":512,"ms":0.3757,"load":14.1}
+{"name":"Pulse Relay","budget":16,"osc":16,"ms":0.0402,"load":1.5}
+
+
+Morph Check live output, 48000 Hz, 2048-frame analyser
+chrome 159.0.8154.113 renderer 1 / amount, expected Hz, measured Hz, peak, cycles, underruns
+0.00 440.000000 440.000025 0.103870 17 0
+0.25 465.243356 465.230043 0.109870 18 0
+0.50 491.934955 491.906795 0.115559 20 0
+0.75 520.157885 520.113204 0.120981 21 0
+1.00 550.000000 549.937029 0.126169 22 0
+0.50 491.934955 491.906769 0.115559 20 0
+0.00 440.000000 440.000023 0.103870 18 0
+chrome 159.0.8154.113 renderer 2 / amount, expected Hz, measured Hz, peak, cycles, underruns
+0.00 440.000000 440.000017 0.103871 17 0
+0.25 465.243356 465.230044 0.109870 18 0
+0.50 491.934955 491.906756 0.115559 20 0
+0.75 520.157885 520.113204 0.120981 21 0
+1.00 550.000000 549.936976 0.126169 23 0
+0.50 491.934955 491.906759 0.115559 20 0
+0.00 440.000000 440.000021 0.103870 18 0
+chrome 159.0.8154.113 renderer 4 / amount, expected Hz, measured Hz, peak, cycles, underruns
+0.00 440.000000 439.999981 0.103871 18 0
+0.25 465.243356 465.230044 0.109870 18 0
+0.50 491.934955 491.906778 0.115559 20 0
+0.75 520.157885 520.113196 0.120981 21 0
+1.00 550.000000 549.937030 0.126169 23 0
+0.50 491.934955 491.906770 0.115559 20 0
+0.00 440.000000 439.999990 0.103870 18 0
+edge 159.0.4402.78 renderer 1 / amount, expected Hz, measured Hz, peak, cycles, underruns
+0.00 440.000000 439.999982 0.103870 18 0
+0.25 465.243356 465.230038 0.109870 18 0
+0.50 491.934955 491.906758 0.115559 20 0
+0.75 520.157885 520.113205 0.120980 21 0
+1.00 550.000000 549.937049 0.126169 23 0
+0.50 491.934955 491.906754 0.115559 20 0
+0.00 440.000000 440.000018 0.103870 18 0
+edge 159.0.4402.78 renderer 2 / amount, expected Hz, measured Hz, peak, cycles, underruns
+0.00 440.000000 439.999994 0.103871 18 0
+0.25 465.243356 465.230033 0.109870 19 0
+0.50 491.934955 491.906787 0.115559 20 0
+0.75 520.157885 520.113203 0.120980 21 0
+1.00 550.000000 549.937009 0.126169 22 0
+0.50 491.934955 491.906812 0.115559 20 0
+0.00 440.000000 440.000023 0.103871 18 0
+edge 159.0.4402.78 renderer 4 / amount, expected Hz, measured Hz, peak, cycles, underruns
+0.00 440.000000 439.999979 0.103871 17 0
+0.25 465.243356 465.230049 0.109870 19 0
+0.50 491.934955 491.906759 0.115559 20 0
+0.75 520.157885 520.113205 0.120981 21 0
+1.00 550.000000 549.936961 0.126170 23 0
+0.50 491.934955 491.906791 0.115559 20 0
+0.00 440.000000 440.000023 0.103870 17 0

@@ -1,0 +1,88 @@
+
+> partia-spectral-lab@0.4.0 verify
+> npm run check && npm run test:edge && npm run test:stress
+
+
+> partia-spectral-lab@0.4.0 check
+> npm run typecheck && npm run test && npm run build && npm run test:browser
+
+
+> partia-spectral-lab@0.4.0 typecheck
+> tsc --noEmit
+
+
+> partia-spectral-lab@0.4.0 test
+> tsx tests/dsp.test.ts
+
+✓ H1→B geometric interpolation and measured frequency
+✓ Low tones / silence / impulse / very short noise / 96 kHz
+✓ Every preset and its source render and survive .partia save / load
+✓ Fresh note and release, overload admission and Note Off ownership
+✓ Independent overlapping groups and ±20 cent beating
+✓ Frequency selection uses the input at the current processing stage
+✓ Freeze holds position, never holds phase, playback works in reverse
+✓ All six route rules, overrides and arbitrary weights
+✓ Audio-rate FM, PM, AM, RM and mute vs disabled
+✓ Dense signed matrix agrees with the scalar path, all modulation types
+✓ Cycle protection and deliberate routing regression
+✓ Rendered samples are independent of UI; 1×, 2× and 4× stable
+✓ Splitting a modulated layer preserves relative LFO ranks and PCM
+✓ An unsafe patch cannot displace an active graph; play resumes after release
+✓ Modulation of LFO rate and actual block length are respected
+15 DSP checks passed
+
+> partia-spectral-lab@0.4.0 build
+> node scripts/build.mjs
+
+Partia.html 393 KiB, standalone
+
+> partia-spectral-lab@0.4.0 test:browser
+> node tests/browser.mjs
+
+159.0.8154.113 Partia\dist\Partia.html
+background worker loaded blob:null/c826581c-5
+layout { secure: true, brand: 'PARTIA · 分音合成器', canvases: 6 }
+verified short first tap
+first note {
+  peak: 0.2642754316329956,
+  voices: 1,
+  note: 48,
+  pos: 0.115,
+  load: 0.07848395270270271,
+  fault: undefined
+}
+verified real worklet, hold, drawing, scrubbing, freeze and LFO
+verified free Hz, overlapping, splitting and undo/redo
+verified insert, reorder, duplicate and partial send
+verified six matrices, live mode switching and signed overrides
+verified cycle guard, audio/control link and .partia recall 497011
+verified stereo crop, original/reconstruction and 24-bit export 969380
+passed: offline file, no external requests or JS errors, voice budget, no stuck keys
+
+> partia-spectral-lab@0.4.0 test:edge
+> node tests/browser.mjs edge
+
+159.0.4402.78 Partia\dist\Partia.html
+background worker loaded blob:null/fd02c865-9
+layout { secure: true, brand: 'PARTIA · 分音合成器', canvases: 6 }
+verified short first tap
+first note {
+  peak: 0.2642754316329956,
+  voices: 1,
+  note: 48,
+  pos: 0.115,
+  load: 0.08779560810810812,
+  fault: undefined
+}
+verified real worklet, hold, drawing, scrubbing, freeze and LFO
+verified free Hz, overlapping, splitting and undo/redo
+verified insert, reorder, duplicate and partial send
+verified six matrices, live mode switching and signed overrides
+verified cycle guard, audio/control link and .partia recall 497011
+verified stereo crop, original/reconstruction and 24-bit export 969380
+passed: offline file, no external requests or JS errors, voice budget, no stuck keys
+
+> partia-spectral-lab@0.4.0 test:stress
+> node tests/stress.mjs
+
+{"iterations":59,"browser":"159.0.8154.113","wallSeconds":60.667099999994036,"clockSeconds":60.66793650793651,"reports":1394,"absMax":0.598571240901947,"silent":0,"pending":0,"peakVoices":2,"measuredMedian":0.04522804054054054,"measuredMax":0.16894003378378378,"error":[]}

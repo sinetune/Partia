@@ -1,0 +1,293 @@
+Partia 0.9.0 · Windows x64 · 2026-12-29 UTC+8
+
+最终构建与最小冒烟 · 本轮仅此部分重新执行
+
+2026-12-29 04:12:07 +0800
+
+> partia-spectral-lab@0.9.0 build:native
+> node native/build.mjs
+
+Native prerequisites ready in Partia\work\native
+Native editor 633 KiB
+Native factory resources: 17
+-- [clap-wrapper]: CMAKE_OSX_ARCHITECTURES is not set. Using native build for clap wrapper
+-- CMAKE_MSVC_RUNTIME_LIBRARY not defined. Setting to static link
+-- clap-wrapper: CLAP_WRAPPER_VERSION is 0.18.0
+-- clap-wrapper: Building with C++ standard 20
+-- clap-wrapper: using gcc/llvm-clang compile options
+-- clap-wrapper: Turning off char8_t c++20 changes
+-- clap-wrapper: source dir is Partia/work/native/deps/clap-wrapper, platform is WIN
+-- clap-wrapper: Configuring clap sdk
+-- CLAP version: 1.2.11
+-- clap-wrapper: using included fmt library since no fmt-header-only available
+-- clap-wrapper: VST3 version: 3.8.1; VST3 Root Partia/native/../work/native/deps/vst3sdk
+-- clap-wrapper: Adding VST3 Wrapper to target partia_vst3 generating 'Partia.vst3'
+-- clap-wrapper: Building VST3 Single File
+-- Configuring done (0.3s)
+-- Generating done (0.1s)
+-- Build files have been written to: Partia/work/native/out
+ninja: Entering directory `Partia/work/native/out'
+[1/29] Generating CXX dyndep file CMakeFiles/@cmake_cxx_std@synth_0.dir/CXX.dd
+[2/29] Generating CXX dyndep file CMakeFiles/@cmake_cxx_std@synth_1.dir/CXX.dd
+[3/29] Scanning Partia/native/src/engine.cpp for CXX dependencies
+[4/29] Scanning Partia/native/tests/host.cpp for CXX dependencies
+[5/29] Generating CXX dyndep file CMakeFiles/partia_vst3.dir/CXX.dd
+[6/28] Scanning Partia/native/src/graph.cpp for CXX dependencies
+[7/28] Generating CXX dyndep file CMakeFiles/partia_test_host.dir/CXX.dd
+[8/24] Generating CXX dyndep file CMakeFiles/partia_core.dir/CXX.dd
+[9/24] Scanning Partia/native/src/plugin.cpp for CXX dependencies
+[10/24] Building C object CMakeFiles/partia_core.dir/Partia/work/native/deps/miniz/miniz.c.obj
+[11/24] Scanning Partia/native/src/editor.cpp for CXX dependencies
+[12/24] Building C object CMakeFiles/partia_core.dir/Partia/work/native/deps/miniz/miniz_tinfl.c.obj
+[13/24] Generating CXX dyndep file CMakeFiles/partia_host.dir/CXX.dd
+[14/24] Building RC object CMakeFiles/partia_clap.dir/Partia/work/native/generated/assets.rc.obj
+[15/24] Building C object CMakeFiles/partia_core.dir/Partia/work/native/deps/miniz/miniz_tdef.c.obj
+[16/24] Building RC object CMakeFiles/partia_vst3.dir/Partia/work/native/generated/assets.rc.obj
+[17/24] Building CXX object CMakeFiles/partia_core.dir/src/engine.cpp.obj
+[18/24] Building CXX object CMakeFiles/partia_host.dir/src/plugin.cpp.obj
+[19/24] Building CXX object CMakeFiles/partia_test_host.dir/tests/host.cpp.obj
+[20/24] Linking CXX executable partia_test_host.exe
+[21/24] Building CXX object CMakeFiles/partia_core.dir/src/graph.cpp.obj
+[22/24] Building CXX object CMakeFiles/partia_host.dir/src/editor.cpp.obj
+[23/24] Linking CXX shared module package\Partia.clap
+[24/24] Linking CXX shared module package\Partia.vst3\Contents\x86_64-win\Partia.vst3
+Windows x64 package: dist\Partia-0.9.0-Windows-x64.zip 25181832 bytes
+
+> partia-spectral-lab@0.9.0 test:native:smoke
+> node native/tests/editor.mjs clap --smoke && node native/tests/editor.mjs vst3 --smoke
+
+CLAP x64 loaded
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Glass Current
+host MIDI peak 0.279591
+host key 69 lit, Note Off returned to silence and cleared key highlight
+PASS
+PASS clap 37 host meters
+VST3 x64 loaded
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Glass Current
+host MIDI peak 0.270349
+host key 69 lit, Note Off returned to silence and cleared key highlight
+PASS
+PASS vst3 35 host meters
+
+Chrome 159.0.8154.113 file:// Glass Current, one note, peak 0.23292146623134613 release zero PASS
+
+SHA256  a104c3008f6019afde8c5b196bed6ebdc38983ea532b1ae8589f252895d5154b  dist/Partia.html (590166 bytes)
+
+SHA256  1788c6dff720faa80d08c3924fc4d2883ffff126e9af989da9737ea65ca38e7e  dist/Partia-0.9.0-Windows-x64.zip (25181832 bytes)
+
+ad5d3775c892893c8c02da086fa0aee248151d12608831d380fc8e1a9b2d013c  Partia.clap
+7cc24f649f16f2f552a771aaeef82691087199b0207589ce235af1a8e6645702  Partia.vst3/Contents/x86_64-win/Partia.vst3
+7a18e144e8e2f36343649a2d48aa53f4e71c23695cc9c52aa22c05d095fbb5e9  INSTALL.zh-CN.txt
+1c844443d8a80a47fc9c07ffb98fbaa13a77d9e3093a4baf10d790d9cb490383  THIRD_PARTY.txt
+
+前期功能验证 · 2026-12-28 UTC+8 · 实测记录复用，非最终包全量重测
+
+Steinberg validator · 结果摘要
+* Loading module...
+
+	Partia/work/native/out/package/Partia.vst3
+
+* Check valid bundle structure...
+
+* Scanning classes...
+
+  Factory Info:
+	vendor = Partia
+	url = 
+	email = info@
+
+  Class Info 0:
+	name = Partia
+	category = Audio Module Class
+	subCategories = Instrument|Synth
+	version = 0.9.0
+	sdkVersion = VST 3.8.1
+	cid = ECA5772754FA515796FBD0647E8D9C0A
+Result: 47 tests passed, 0 tests failed
+
+clap-validator 1ca4c22 · 结果摘要
+Counter({'success': 37, 'skipped': 7})
+success  query-nonexistent-factory
+success  create-id-with-trailing-garbage
+skipped  scan-rtld-now
+success  scan-time
+success  preset-discovery-crawl
+success  preset-discovery-descriptor-consistency
+success  preset-discovery-load
+success  descriptor-consistency
+success  features-categories
+success  features-duplicates
+success  process-audio-basic-out-of-place
+success  process-audio-basic-in-place
+skipped  process-audio-double-out-of-place
+skipped  process-audio-double-in-place
+skipped  process-audio-denormals
+success  process-sleep-constant-mask
+success  process-sleep-process-status
+success  process-note-out-of-place-basic
+success  process-note-inconsistent
+success  process-note-wildcard
+success  process-varying-sample-rates
+success  process-varying-block-sizes
+success  process-random-block-sizes
+success  process-reset-reactivate
+skipped  layout-audio-ports-activation
+skipped  layout-audio-ports-config
+skipped  layout-configurable-audio-ports
+success  param-set-events
+success  param-set-no-cookies
+success  param-set-wrong-namespace
+success  param-fuzz-basic
+success  param-fuzz-bounds
+success  param-fuzz-sample-accurate
+success  param-fuzz-modulation
+success  param-conversions
+success  param-default-values
+success  state-invalid-empty
+success  state-invalid-random
+success  state-reproducibility-basic
+success  state-reproducibility-binary
+success  state-reproducibility-buffered
+success  transport-null
+success  transport-fuzz
+success  transport-fuzz-sample-accurate
+
+test-clap.txt
+
+CLAP x64 loaded
+44100 Hz, note at frame 43, Morph sweep 440 465.23 491.9068 520.1132 549.937 491.9068 440, released
+48000 Hz, note at frame 43, Morph sweep 440 465.23 491.9068 520.1132 549.937 491.9068 440, released
+96000 Hz, note at frame 43, Morph sweep 440 465.23 491.9068 520.1132 549.937 491.9068 440, released
+preset 1 Glass Current peak=0.2840016 maxerr=4.470348e-08
+preset 2 Vowel Drift peak=0.3068908 maxerr=3.72529e-08
+preset 3 Silver Mist peak=0.1448504 maxerr=5.215406e-08
+preset 4 Dust Collider peak=0.1806236 maxerr=2.980232e-08
+preset 5 Phase Engine peak=0.2504898 maxerr=2.980232e-08
+preset 6 Split Octave peak=0.3358004 maxerr=5.960464e-08
+preset 7 Ring Signal peak=0.1953383 maxerr=2.980232e-08
+preset 8 Morph Check peak=0.1155592 maxerr=0
+preset 9 Init Saw peak=0.1888635 maxerr=7.493192e-17
+preset 10 Twin Orbit peak=0.1664761 maxerr=3.72529e-08
+preset 11 Pulse Relay peak=0.07827878 maxerr=1.171138e-07
+preset 12 Soft Sweep peak=0.1466786 maxerr=2.235174e-08
+preset 13 Moving Notches peak=0.154595 maxerr=2.997395e-17
+preset 14 Wide Saw peak=0.2477797 maxerr=0
+preset 15 Spectral Tide peak=0.1398429 maxerr=1.490116e-08
+preset 16 Velvet Cut peak=0.3314646 maxerr=0
+preset 17 Echo Bloom peak=0.1414834 maxerr=1.15484e-07
+preset 18 matrix peak=0.2678014 maxerr=4.470348e-08
+preset 19 full peak=0.1809167 maxerr=0
+160 note IDs, selective release and final silence passed
+Parameter 0 expected 0.81 restored 0.81
+Parameter 1 expected 0.725 restored 0.725
+Parameter 2 expected -21 restored -21
+Parameter 3 expected 0.36 restored 0.36
+Parameter 4 expected -1.25 restored -1.25
+Parameter 5 expected 0.44 restored 0.44
+Recall with all six parameters, byte-stable state 662531 bytes; truncated state rejected
+PASS
+
+test-vst.txt
+
+VST3 x64 loaded
+44100 Hz, note at frame 43, Morph sweep 440 465.23 491.9068 520.1132 549.937 491.9068 440, released
+48000 Hz, note at frame 43, Morph sweep 440 465.23 491.9068 520.1132 549.937 491.9068 440, released
+96000 Hz, note at frame 43, Morph sweep 440 465.23 491.9068 520.1132 549.937 491.9068 440, released
+preset 1 Glass Current peak=0.2840016 maxerr=5.960464e-08
+preset 2 Vowel Drift peak=0.3068908 maxerr=4.470348e-08
+preset 3 Silver Mist peak=0.1448504 maxerr=4.470348e-08
+preset 4 Dust Collider peak=0.1806236 maxerr=2.980232e-08
+preset 5 Phase Engine peak=0.2504898 maxerr=5.960464e-08
+preset 6 Split Octave peak=0.3358004 maxerr=8.940697e-08
+preset 7 Ring Signal peak=0.1953383 maxerr=2.980232e-08
+preset 8 Morph Check peak=0.1155592 maxerr=1.490116e-08
+preset 9 Init Saw peak=0.1888635 maxerr=4.470348e-08
+preset 10 Twin Orbit peak=0.1664761 maxerr=4.470348e-08
+preset 11 Pulse Relay peak=0.07827878 maxerr=1.15484e-07
+preset 12 Soft Sweep peak=0.1466786 maxerr=2.980232e-08
+preset 13 Moving Notches peak=0.154595 maxerr=2.980232e-08
+preset 14 Wide Saw peak=0.2477797 maxerr=5.960464e-08
+preset 15 Spectral Tide peak=0.1398429 maxerr=2.980232e-08
+preset 16 Velvet Cut peak=0.3314646 maxerr=5.960464e-08
+preset 17 Echo Bloom peak=0.1414834 maxerr=1.192093e-07
+preset 18 matrix peak=0.2678014 maxerr=4.470348e-08
+preset 19 full peak=0.1809167 maxerr=1.490116e-08
+160 note IDs, selective release and final silence passed
+Parameter 0 expected 0.81 restored 0.81
+Parameter 1 expected 0.725 restored 0.725
+Parameter 2 expected -21 restored -21
+Parameter 3 expected 0.36 restored 0.36
+Parameter 4 expected -1.25 restored -1.25
+Parameter 5 expected 0.44 restored 0.44
+Recall with all six parameters, byte-stable state 662531 bytes; truncated state rejected
+PASS
+
+gui-clap.txt
+
+CLAP x64 loaded
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Glass Current
+host MIDI peak 0.125889
+screen keyboard and live partial probe passed
+resize, held-key edits and two-way automation passed 0.28
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Spectral Tide
+closed GUI during host note, audio continued, reopened edited state
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Partia Route QA
+custom .partia file and PCM, 8 routes, 2x, unlimited, new instance + UI restore passed
+PASS
+PASS clap 160 host meters
+
+gui-vst3.txt
+
+VST3 x64 loaded
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Glass Current
+host MIDI peak 0.0851377
+screen keyboard and live partial probe passed
+resize, held-key edits and two-way automation passed 0.28
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Spectral Tide
+closed GUI during host note, audio continued, reopened edited state
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Partia Route QA
+custom .partia file and PCM, 8 routes, 2x, unlimited, new instance + UI restore passed
+PASS
+PASS vst3 162 host meters
+
+profile-clap.txt
+
+CLAP x64 loaded
+8 voices, Glass Current, 128 frames: avg 0.334946 ms p99 0.4963 ms max 1.0302 ms, over 2.667ms 0
+8 voices, Phase Engine, 128 frames: avg 0.442761 ms p99 0.6937 ms max 0.9659 ms, over 2.667ms 0
+8 voices, Wide Saw, 128 frames: avg 1.17722 ms p99 1.5713 ms max 1.994 ms, over 2.667ms 0
+8 voices, Spectral Tide, 128 frames: avg 0.244616 ms p99 0.3842 ms max 0.5343 ms, over 2.667ms 0
+8 voices, Velvet Cut, 128 frames: avg 0.265173 ms p99 0.4386 ms max 0.5826 ms, over 2.667ms 0
+8 voices, Echo Bloom, 128 frames: avg 0.305471 ms p99 0.4587 ms max 0.7599 ms, over 2.667ms 0
+PASS
+
+profile-vst3.txt
+
+VST3 x64 loaded
+8 voices, Glass Current, 128 frames: avg 0.305583 ms p99 0.4978 ms max 0.698 ms, over 2.667ms 0
+8 voices, Phase Engine, 128 frames: avg 0.446514 ms p99 0.6955 ms max 0.9859 ms, over 2.667ms 0
+8 voices, Wide Saw, 128 frames: avg 1.13178 ms p99 1.467 ms max 1.666 ms, over 2.667ms 0
+8 voices, Spectral Tide, 128 frames: avg 0.246862 ms p99 0.3557 ms max 0.4212 ms, over 2.667ms 0
+8 voices, Velvet Cut, 128 frames: avg 0.257212 ms p99 0.3966 ms max 0.5778 ms, over 2.667ms 0
+8 voices, Echo Bloom, 128 frames: avg 0.292963 ms p99 0.4065 ms max 0.6329 ms, over 2.667ms 0
+PASS
+
+clocked-clap.txt
+
+CLAP x64 loaded
+Echo Bloom, 30 seconds, 8 voices, 48000 Hz, 128 frames, 11250 callbacks, 3 concurrent saves, 0 silent held blocks, peak=0.259634 tail=3.208s, render p50=0.5073ms p99=0.8081ms max=1.3497ms, render over budget=0, scheduler p99=0.4472ms, completed after deadline=0
+PASS
+
+clocked-vst3.txt
+
+VST3 x64 loaded
+Echo Bloom, 30 seconds, 8 voices, 48000 Hz, 128 frames, 11250 callbacks, 3 concurrent saves, 0 silent held blocks, peak=0.259634 tail=3.208s, render p50=0.5433ms p99=0.8398ms max=2.2217ms, render over budget=0, scheduler p99=0.447ms, completed after deadline=0
+PASS

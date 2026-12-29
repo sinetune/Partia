@@ -1,0 +1,83 @@
+// Just the new Unison controls and on-disk recall, using the built offline HTML.
+import {chromium} from 'playwright-core'
+import {pathToFileURL} from 'node:url'
+import {resolve} from 'node:path'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+const dir='qa/unison'
+fs.mkdirSync(dir,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--mute-audio']})
+const p=await browser.newPage({viewport:{width:1280,height:800}})
+p.setDefaultTimeout(6500)
+const errors=[]
+p.on('pageerror',e=>errors.push(e.message))
+const btn=name=>p.getByRole('button',{name,exact:true})
+const choose=(name,x)=>p.locator('.uni > .uni-mode select[aria-label="'+name+'"]').selectOption(x)
+async function set(name,x){
+ await btn(name).click()
+ const input=p.getByLabel(name+' 数值',{exact:true})
+ await input.fill(String(x))
+ await input.press('Enter')
+}
+try{
+ await p.goto(pathToFileURL(resolve('dist/Partia.html')).href)
+ await p.waitForSelector('[data-ready=yes]')
+ await p.locator('.preset-btn').click()
+ await p.locator('.library-item').filter({hasText:'Wide Saw'}).click()
+ await p.waitForSelector('[data-ready=yes]')
+ await btn('组内节点').click()
+ await p.locator('.ge-node[data-type=osc] .bp-title b').click()
+ await p.keyboard.press('Space')
+ await p.waitForFunction(()=>document.querySelector('.ge-probe .num')?.innerText.includes('dB')&&!document.querySelector('.ge-probe .num')?.innerText.includes('∞'))
+ await choose('齐奏模式','uniform')
+ await choose('齐奏模式','random')
+ await btn('重新分布齐奏').click()
+ await choose('齐奏模式','hz')
+ await set('频移 ±',4.5)
+ await btn('逐层精调').click()
+ await set('第 1 层音高',-7.25)
+ await set('第 3 层声像',-35)
+ await set('第 4 层相位',22.5)
+ await set('第 5 层增益',-4.2)
+ await btn('第 4 层相位').click({button:'right'})
+ assert.equal(await p.locator('.uni-cell.pinned').count(),3)
+ await btn('关闭逐层精调').click()
+ await choose('齐奏模式','blurred')
+ await btn('逐层精调').click()
+ await set('第 1 层音高',-18.75)
+ await set('第 4 层相位',22.5)
+ assert.equal(await p.locator('.uni-cell.pinned').count(),4)
+ await p.locator('dialog.uni-window').screenshot({path:dir+'/voices.png'})
+ await btn('关闭逐层精调').click()
+ await p.locator('.uni').scrollIntoViewIfNeeded()
+ assert(await p.locator('.ge-details').evaluate(d=>d.scrollWidth<=d.clientWidth))
+ await p.screenshot({path:dir+'/panel.png'})
+ await p.keyboard.press('Escape')
+ await p.keyboard.press('Control+s')
+ await p.locator('dialog input').first().fill('Unison QA')
+ const download=p.waitForEvent('download')
+ await btn('下载音色文件').click()
+ const file=dir+'/unison.partia'
+ await (await download).saveAs(file)
+ assert.equal(fs.readFileSync(file).subarray(0,4).toString(),'PTA8')
+ await p.locator('[data-qa=patch]').setInputFiles(file)
+ await p.waitForSelector('.toast:has-text("音色已载入")')
+ await p.waitForSelector('[data-ready=yes]')
+ await p.locator('.ge-node[data-type=osc] .bp-title b').click()
+ await btn('逐层精调').click()
+ assert.equal(await btn('第 1 层音高').innerText(),'-18.75')
+ assert.equal(await btn('第 3 层声像').innerText(),'L 35')
+ assert.equal(await btn('第 4 层相位').innerText(),'+22.5')
+ assert.equal(await btn('第 5 层增益').innerText(),'-4.2')
+ await p.locator('dialog select[aria-label="齐奏模式"]').selectOption('hz')
+ assert.equal(await btn('第 1 层音高').innerText(),'-7.25')
+ await btn('全部跟随').click()
+ assert.equal(await p.locator('.uni-cell.pinned').count(),0)
+ assert.equal(await btn('第 1 层音高').innerText(),'-4.5')
+ assert.deepEqual(errors,[])
+ console.log('PASS Chrome · Wide Saw live output, distributions, per-layer edits, individual reset, PTA8 reload, ct/Hz recall and reset')
+}catch(e){
+ console.error(errors)
+ await p.screenshot({path:dir+'/error.png'})
+ throw e
+}finally{await browser.close()}

@@ -1,0 +1,128 @@
+
+> partia-spectral-lab@0.5.0 verify
+> npm run check && npm run test:edge && npm run test:stress
+
+
+> partia-spectral-lab@0.5.0 check
+> npm run typecheck && npm run test && npm run build && npm run test:browser
+
+
+> partia-spectral-lab@0.5.0 typecheck
+> tsc --noEmit
+
+
+> partia-spectral-lab@0.5.0 test
+> tsx tests/dsp.test.ts && tsx tests/patchbay.test.ts
+
+✓ H1→B geometric interpolation and measured frequency
+✓ Low tones / silence / impulse / very short noise / 96 kHz
+✓ Every preset and its source render and survive .partia save / load
+✓ Fresh note and release, overload admission and Note Off ownership
+✓ Independent overlapping groups and ±20 cent beating
+✓ Frequency selection uses the input at the current processing stage
+✓ Freeze holds position, never holds phase, playback works in reverse
+✓ All six route rules, overrides and arbitrary weights
+✓ Audio-rate FM, PM, AM, RM and mute vs disabled
+✓ Dense signed matrix agrees with the scalar path, all modulation types
+✓ Cycle protection and deliberate routing regression
+✓ Rendered samples are independent of UI; 1×, 2× and 4× stable
+✓ Splitting a modulated layer preserves relative LFO ranks and PCM
+✓ An unsafe patch cannot displace an active graph; play resumes after release
+✓ Modulation of LFO rate and actual block length are respected
+15 DSP checks passed
+9 preset PTA4 round trips and identical stereo samples with layout
+output mute, cycle guard, direct parameter modulation and cross-group module ID remapping passed
+subgraph duplication preserves internal modulation references
+
+> partia-spectral-lab@0.5.0 build
+> node scripts/build.mjs
+
+Partia.html 431 KiB, standalone
+
+> partia-spectral-lab@0.5.0 test:browser
+> node tests/browser.mjs && node tests/blueprint.mjs
+
+159.0.8154.113 <project>/dist/Partia.html
+background worker loaded blob:null/f66dd832-3
+layout { secure: true, brand: 'PARTIA · 分音合成器', canvases: 6 }
+verified short first tap
+first note {
+  peak: 0.2642754316329956,
+  voices: 1,
+  note: 48,
+  pos: 0.115,
+  load: 0.05320945945945946,
+  fault: undefined
+}
+verified real worklet, hold, drawing, scrubbing, freeze and LFO
+verified free Hz, overlapping, splitting and undo/redo
+verified insert, reorder, duplicate and partial send
+verified six matrices, live mode switching and signed overrides
+verified cycle guard, audio/control link and .partia recall 497013
+verified stereo crop, original/reconstruction and 24-bit export 969380
+passed: offline file, no external requests or JS errors, voice budget, no stuck keys
+move/undo/redo sent zero DSP plans
+modules, modulation, cycle guard, partial inheritance
+blueprint recall, cut and navigation passed
+
+> partia-spectral-lab@0.5.0 test:edge
+> node tests/browser.mjs edge && node tests/blueprint.mjs edge
+
+159.0.4402.78 <project>/dist/Partia.html
+background worker loaded blob:null/11c178ee-1
+layout { secure: true, brand: 'PARTIA · 分音合成器', canvases: 6 }
+verified short first tap
+first note {
+  peak: 0.2642754316329956,
+  voices: 1,
+  note: 48,
+  pos: 0.115,
+  load: 0.055869932432432434,
+  fault: undefined
+}
+verified real worklet, hold, drawing, scrubbing, freeze and LFO
+verified free Hz, overlapping, splitting and undo/redo
+verified insert, reorder, duplicate and partial send
+verified six matrices, live mode switching and signed overrides
+verified cycle guard, audio/control link and .partia recall 497009
+verified stereo crop, original/reconstruction and 24-bit export 969380
+passed: offline file, no external requests or JS errors, voice budget, no stuck keys
+move/undo/redo sent zero DSP plans
+modules, modulation, cycle guard, partial inheritance
+blueprint recall, cut and navigation passed
+
+> partia-spectral-lab@0.5.0 test:stress
+> node tests/stress.mjs
+
+{"iterations":63,"browser":"159.0.8154.113","wallSeconds":60.93990000000596,"clockSeconds":60.940770975056694,"reports":1400,"absMax":0.5323365330696106,"silent":0,"pending":0,"peakVoices":2,"measuredMedian":0.029265202702702702,"measuredMax":0.1489864864864865,"error":[]}
+
+> partia-spectral-lab@0.5.0 test:layout
+> node tests/inspect.mjs
+
+PARTIA
+ADDITIVE SYNTH
+Glass Current
+SPACE 试听
+导出 WAV
+启用音频
+蓝图
+
+files [ true, 'function', 6 ]
+hold 音频已开 44.1 kHz
+1 / 4
+预算
+6% []
+layout [ 1440, 900 ] [ 1440, 900 ]
+layout [ 1280, 720 ] [ 1280, 720 ]
+layout [ 1100, 768 ] [ 1100, 768 ]
+layout [ 390, 844 ] [ 390, 1659 ]
+blueprint fits 1440 900
+blueprint fits 1280 720
+blueprint fits 1100 768
+blueprint fits 390 844
+9 preset PTA4 round trips and identical stereo samples with layout
+legacy file with B reanalysis Test 脉冲 30241 stereo frames identical
+output mute, cycle guard, direct parameter modulation and cross-group module ID remapping passed
+subgraph duplication preserves internal modulation references
+work/before.html loaded qa/chrome/bp.partia Blueprint QA
+dist/Partia.html loaded work/before.partia Test 脉冲

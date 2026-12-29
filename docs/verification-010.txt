@@ -1,0 +1,93 @@
+Partia 0.10.0 · 2026-12-29 UTC+8 · Windows x64
+npm run build          PASS  Partia.html 590 KiB
+npm run build:native   PASS  17 factories, WebView2 editor, VST3 & CLAP
+
+> partia-spectral-lab@0.10.0 typecheck
+> tsc --noEmit
+
+
+> partia-spectral-lab@0.10.0 test:native:unison
+> tsx native/tests/unison.ts
+
+VST3 x64 loaded
+qa\unison\unison.bin 8 notes 48k/128, 288 callbacks, median 1.5727 ms p95 1.7629 ms peak 0.194553
+PASS
+vst3 custom Unison + PM vs scalar TS, maximum absolute difference 4.470348358154297e-8
+CLAP x64 loaded
+qa\unison\unison.bin 8 notes 48k/128, 288 callbacks, median 1.5933 ms p95 1.7581 ms peak 0.194553
+PASS
+clap custom Unison + PM vs scalar TS, maximum absolute difference 2.9802322387695312e-8
+
+> partia-spectral-lab@0.10.0 test:unison
+> tsx tests/unison.test.ts && node tests/unison.mjs
+
+PASS Classic matches old PCM, five distinct modes, seeded recall, per-ID blur, PTA6/8 and validation
+PASS fixed Hz offsets through octaves, live update, odd blocks, pan, gain and sine output 445.00000381612705 Hz
+PASS WASM SIMD vs scalar including mixed pitch smoothing and uneven blocks, max error 0
+PASS Chrome · Wide Saw live output, distributions, per-layer edits, individual reset, PTA8 reload, ct/Hz recall and reset
+node native/tests/editor.mjs vst3 --smoke --unison
+VST3 x64 loaded
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Glass Current
+host MIDI peak 0.244346
+host key 69 lit, Note Off returned to silence and cleared key highlight
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Wide Saw
+PASS held MIDI edit, host automation, manual Hz and new-instance recall
+PASS
+PASS vst3 148 host meters
+node native/tests/editor.mjs clap --smoke
+CLAP x64 loaded
+ATTACHED
+Native editor about:blank PARTIA · 分音合成器 Glass Current
+host MIDI peak 0.285555
+host key 69 lit, Note Off returned to silence and cleared key highlight
+PASS
+PASS clap 43 host meters
+
+独立宿主 A/B，仅比较两个指定音色
+旧版 0.9.0 和交付的 0.10.0 用同一个 partia_test_host.exe，分别选择工作目录下的插件。
+宿主按绝对路径加载，GetModuleFileNameW 验证实际模块身份。两端使用同一份 0.9.0 PAN1。
+MIDI 45,47,49,51,53,55,57,59，力度 0.4。320 块全部采样参与比较，前 32 块不参与计时。
+48 kHz / 128 帧，独立宿主内直接调用处理接口，编辑器关闭。13 = Wide Saw，0 = Glass Current。
+
+old
+7cc24f649f16f2f552a771aaeef82691087199b0207589ce235af1a8e6645702 *package/Partia.vst3/Contents/x86_64-win/Partia.vst3
+VST3 x64 loaded
+work/unison-010/generated/factory13.bin 8 notes 48k/128, 288 callbacks, median 0.7267 ms p95 0.8466 ms peak 0.37094
+PASS
+final
+f630d76696976e220922688651c9b58d59f7c9051bc1f37aa8222ce415d8b69c *package/Partia.vst3/Contents/x86_64-win/Partia.vst3
+VST3 x64 loaded
+work/unison-010/generated/factory13.bin 8 notes 48k/128, 288 callbacks, median 0.2636 ms p95 0.2977 ms peak 0.37094
+PASS
+old
+7cc24f649f16f2f552a771aaeef82691087199b0207589ce235af1a8e6645702 *package/Partia.vst3/Contents/x86_64-win/Partia.vst3
+VST3 x64 loaded
+work/unison-010/generated/factory0.bin 8 notes 48k/128, 288 callbacks, median 0.2058 ms p95 0.227 ms peak 0.516437
+PASS
+final
+f630d76696976e220922688651c9b58d59f7c9051bc1f37aa8222ce415d8b69c *package/Partia.vst3/Contents/x86_64-win/Partia.vst3
+VST3 x64 loaded
+work/unison-010/generated/factory0.bin 8 notes 48k/128, 288 callbacks, median 0.1053 ms p95 0.1447 ms peak 0.516437
+PASS
+preset 13 max abs error 0.0 bit identical True
+preset 0 max abs error 0.0 bit identical True
+输出 PCM，float32，每块先 L 后 R
+7b38858d58d62fcbb82f97579031952e6c7a0ad44ec3e6223fb6a61016e9b902 *work/unison-010/old13.pcm
+b0ed045122986acff2c74352c11af307c709d9a42aee1166c9cc31784b691d60 *work/unison-010/old0.pcm
+7b38858d58d62fcbb82f97579031952e6c7a0ad44ec3e6223fb6a61016e9b902 *work/unison-010/final13.pcm
+b0ed045122986acff2c74352c11af307c709d9a42aee1166c9cc31784b691d60 *work/unison-010/final0.pcm
+
+开发时另以 Node 测同一组 Wide Saw 八键，0.9 JS 与 0.10 WASM 内核中位数约 0.8764 / 0.4337 ms。
+同组输入下，0.10 JS 与 WASM 81920 个样本值中 1 个有舍入差，最大差约 1.118e−8。
+这些读数不能推算具体 DAW、声卡、浏览器页面或其他机器上的实时占用。
+
+分发检查
+ZIP 中 5 项与 dist/Windows-x64 一致，清单 4 项 SHA256 一致。两种插件二进制与宿主测试路径逐字节一致。
+e20b537230902aab26a2d351f1f56666e5cc6ab345ce256010ac5395bd5365b1 *dist/Partia-0.10.0-Windows-x64.zip
+426d43108b9ede485a307999d8ea85b874016630ff6cd82c15e7936fe36e408d *dist/Partia.html
+549735ccc2201fadc0afbd8dcf16b158969d078ccdad8f47ecb0f2af8fda6984  Partia.clap
+f630d76696976e220922688651c9b58d59f7c9051bc1f37aa8222ce415d8b69c  Partia.vst3/Contents/x86_64-win/Partia.vst3
+8209a9f795cea5c123ff9c90f826bcad515800436f818e5ece28ddd0e29f5886  INSTALL.zh-CN.txt
+1c844443d8a80a47fc9c07ffb98fbaa13a77d9e3093a4baf10d790d9cb490383  THIRD_PARTY.txt

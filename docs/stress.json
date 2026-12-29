@@ -1,0 +1,14 @@
+{
+  "iterations": 59,
+  "browser": "159.0.8154.113",
+  "wallSeconds": 60.667099999994036,
+  "clockSeconds": 60.66793650793651,
+  "reports": 1394,
+  "absMax": 0.598571240901947,
+  "silent": 0,
+  "pending": 0,
+  "peakVoices": 2,
+  "measuredMedian": 0.04522804054054054,
+  "measuredMax": 0.16894003378378378,
+  "error": []
+}

@@ -1,0 +1,242 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import wave from 'wavefile'
+const {WaveFile}=wave
+import {resolve} from 'node:path'
+import fs from 'node:fs'
+import {pathToFileURL} from 'node:url'
+const edge=process.argv.includes('edge')
+const exe=process.env.CHROME_PATH||(edge?'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe':'C:/Program Files/Google/Chrome/Application/chrome.exe')
+const path=resolve(process.env.TARGET||'dist/Partia.html')
+const dir=resolve('qa',edge?'edge':'chrome')
+fs.mkdirSync(dir,{recursive:true})
+const b=await chromium.launch({executablePath:exe,headless:true,args:['--mute-audio']})
+const p=await b.newPage({viewport:{width:1440,height:900},acceptDownloads:true})
+const errors=[],issues=[],requests=[]
+const q=s=>p.locator(s), btn=s=>p.getByRole('button',{name:s,exact:true}), choose=async(s,v)=>q('select[aria-label="'+s+'"]').selectOption(v)
+p.on('pageerror',e=>{errors.push(e.stack);console.error(e.message)})
+p.on('console',msg=>{if(msg.type()==='error'||msg.type()==='warning')console.log('console',msg.text().slice(0,200))})
+p.on('request',r=>{if(r.url().startsWith('http'))requests.push(r.url())})
+p.setDefaultTimeout(5000)
+p.on('worker',w=>{console.log('background worker loaded',w.url().slice(0,20))})
+await p.addInitScript(()=>{
+ const old=AudioContext.prototype.createAnalyser
+ AudioContext.prototype.createAnalyser=function(){
+  const v=old.call(this)
+  window.scope=v
+  return v
+ }
+ const AW=window.AudioWorkletNode
+ window.AudioWorkletNode=class Node extends AW{
+  constructor(...args){
+   super(...args)
+   this.port.addEventListener('message',({data:v})=>{
+    if(v.type==='meter'){window.reading=v;window.testPeak=Math.max(window.testPeak||0,v.meter.peakL)}
+    if(v.type==='error')window.fault=v.message
+   })
+   this.port.start()
+  }
+ }
+})
+const status=async()=>p.evaluate(()=>{
+ const a=window.scope;if(!a)return {}
+ const samples=new Float32Array(a.fftSize);a.getFloatTimeDomainData(samples)
+ return {peak:samples.reduce((s,v)=>Math.max(Math.abs(v),s),0),voices:window.reading?.meter.notes,note:window.reading?.meter.note,pos:window.reading?.meter.position,load:window.reading?.load,fault:window.fault}
+})
+const wait=ms=>p.waitForTimeout(ms)
+const ready=async()=>{await p.waitForFunction(()=>document.querySelector('.studio')?.dataset.ready==='yes')}
+const shot=async(name)=>{await wait(125);await p.screenshot({path:dir+'/'+name+'.png',fullPage:true})}
+const tab=async text=>p.locator('nav button').filter({hasText:text}).first().click()
+async function drag(loc,x,y,x2,y2){
+ const b=await loc.boundingBox()
+ await p.mouse.move(b.x+b.width*x,b.y+b.height*y);await p.mouse.down()
+ await p.mouse.move(b.x+b.width*x2,b.y+b.height*y2,{steps:9});await p.mouse.up()
+}
+async function pick(name){
+ await q('.preset-btn').click()
+ await q('dialog .library-item').filter({hasText:name}).first().click()
+ await ready()
+}
+async function download(label,filename){
+ const dl=p.waitForEvent('download',{timeout:15000})
+ await btn(label).click()
+ const f=await dl
+ await f.saveAs(dir+'/'+filename)
+ return fs.readFileSync(dir+'/'+filename)
+}
+const wav=(secs=6.5)=>{
+ const rate=48000,nums=new Int32Array(secs*rate),right=nums.slice()
+ for(let i=0;i<nums.length;i++){
+  nums[i]=Math.round(3400000*Math.sin(i*330*Math.PI*2/rate)*(.65+.3*Math.cos(i*3/rate)))
+  right[i]=Math.round(2400000*Math.sin(i*550*Math.PI*2/rate))
+ }
+ const w=new WaveFile();w.fromScratch(2,rate,'24',[nums,right])
+ return Buffer.from(w.toBuffer())
+}
+try{
+ console.log(b.version(),path)
+ await p.goto(pathToFileURL(path).href);await ready()
+ await p.getByRole('button',{name:'音色设计',exact:true}).click()
+ await shot('start')
+ console.log('layout',await p.evaluate(()=>({secure:isSecureContext,brand:document.title,canvases:document.querySelectorAll('canvas').length})))
+ // Tap and release in one turn before the first audio context has even resumed.
+ await p.keyboard.press('s')
+ await p.waitForFunction(()=>window.testPeak>.001)
+ await p.waitForFunction(()=>window.reading?.meter.notes===0)
+ console.log('verified short first tap')
+ await p.keyboard.down('a')
+ await p.waitForFunction(()=>window.reading?.meter.notes===1)
+ await wait(240)
+ console.log('first note',await status())
+ assert((await status()).peak>.002)
+ await btn('发声').click()
+ await p.waitForFunction(()=>window.reading?.visual?.length>0&&window.reading.visual.some(n=>n>0))
+ await btn('振幅').click()
+ await p.keyboard.up('a')
+ await p.waitForFunction(()=>window.reading?.meter.notes===0)
+ await wait(90)
+ assert.equal((await status()).peak,0)
+ await p.keyboard.press('Space')
+ await p.waitForFunction(()=>window.reading?.meter.held===1)
+ await drag(q('[data-qa=harmonics]'),.12,.25,.82,.72)
+ await q('.endpoints .b-chip').click()
+ assert.equal(await q('.morph .dial').getAttribute('aria-valuenow'),'1')
+ await wait(200)
+ assert((await status()).peak>.001)
+ await drag(q('[data-qa=scrub]'),.55,.2,.35,.2)
+ await q('.freeze').click()
+ await wait(100)
+ const pos=(await status()).pos
+ await wait(280)
+ assert(Math.abs(pos-(await status()).pos)>.03)
+ await q('.freeze').click()
+ await wait(160)
+ const hold=(await status()).pos
+ await wait(230)
+ assert.equal(hold,(await status()).pos)
+ const lfo=q('[data-qa=curve]')
+ await drag(lfo,.15,.3,.84,.8)
+ assert.equal(await q('select[aria-label="LFO 波形"]').inputValue(),'curve')
+ await p.keyboard.press('Escape')
+ await wait(160)
+ assert.equal((await status()).voices,0)
+ console.log('verified real worklet, hold, drawing, scrubbing, freeze and LFO')
+ await btn('添加自由分音').click()
+ assert.equal(await q('dialog input').first().inputValue(),'137')
+ await btn('添加分音').click()
+ await ready();assert.equal(await q('.id-flag').textContent(),'F1')
+ await btn('叠加').click()
+ assert.equal(await q('.group-entry').count(),4)
+ await p.keyboard.press('Control+z');await ready()
+ assert.equal(await q('.group-entry').count(),3)
+ await p.keyboard.press('Control+y');await ready()
+ assert.equal(await q('.group-entry').count(),4)
+ await pick('Init Saw')
+ await btn('拆出').click();await btn('拆到新组').click()
+ assert.equal(await q('.group-entry').count(),2)
+ console.log('verified free Hz, overlapping, splitting and undo/redo')
+ await pick('Split Octave')
+ await tab('模块链')
+ await shot('chain')
+ assert.equal(await q('.flow-out .num').innerText(),'12 根')
+ await btn('上移频率倍率').click()
+ assert.equal(await q('.flow-out .num').innerText(),'5 根')
+ await q('.grip').first().dragTo(q('.step-card').last())
+ assert.equal(await q('.flow-out .num').innerText(),'12 根')
+ await q('.tool').filter({hasText:'非谐波拉伸'}).click()
+ assert.equal(await q('.step-card').count(),3)
+ await btn('复制模块').first().click()
+ assert.equal(await q('.step-card').count(),4)
+ await btn('发送到新组').click()
+ assert.equal(await q('.group-entry').count(),5)
+ console.log('verified insert, reorder, duplicate and partial send')
+ await pick('Phase Engine')
+ await tab('调制路由')
+ await shot('routing')
+ await choose('配对规则','mix')
+ await q('[data-cell="1002"]').click()
+ await q('[aria-label=连接权重]').fill('1250')
+ await wait(120)
+ assert((await q('[aria-label=矩阵值]').innerText()).includes('75'))
+ await shot('matrix')
+ await btn('断开').click()
+ await wait(120)
+ assert.equal(await q('[aria-label=矩阵值]').innerText(),'0%')
+ await btn('恢复本格').click()
+ for(const route of ['pair','offset','near','draw','broadcast','mix'])await choose('配对规则',route)
+ await p.keyboard.down('d')
+ await wait(230)
+ for(const mode of ['fm','pm','am','rm']){
+  await choose('调制类型',mode);await wait(110)
+  assert((await status()).peak>0)
+ }
+ await p.keyboard.up('d')
+ console.log('verified six matrices, live mode switching and signed overrides')
+ const source=await q('select[aria-label=来源组]').inputValue()
+ const target=await q('select[aria-label=目标组]').inputValue()
+ await btn('新建路由').click()
+ await choose('新路由来源',target);await choose('新路由目标',source)
+ await btn('建立连接').click()
+ assert.match(await q('dialog .warning-box').innerText(),/反馈/)
+ await btn('取消').click()
+ await btn('新建路由').click()
+ await choose('新路由类型','audio')
+ await choose('新路由来源',source);await choose('新路由目标',target)
+ await btn('建立连接').click()
+ assert.equal(await q('.audio-bus').count(),1)
+ await btn('新建路由').click()
+ await choose('新路由类型','control')
+ await btn('建立连接').click()
+ await choose('调制参数','index')
+ await shot('control')
+ await btn('保存音色 (Ctrl S)').click()
+ await q('dialog input').first().fill('Test 脉冲')
+ const pre=await download('下载音色文件','round.partia')
+ assert(pre.length>1000)
+ await pick('Init Saw')
+ await q('[data-qa=patch]').setInputFiles(dir+'/round.partia')
+ await p.waitForFunction(()=>document.querySelector('.preset-btn').textContent.includes('脉冲'))
+ await ready()
+ assert.equal(await q('.link-card').count(),3)
+ console.log('verified cycle guard, audio/control link and .partia recall',pre.length)
+ await tab('音色设计')
+ await q('[data-qa=clip]').setInputFiles({name:'stereo-fixture.wav',mimeType:'audio/wav',buffer:wav()})
+ await shot('import')
+ await choose('分析声道','right')
+ await q('dialog input[type=number]').last().fill('2.5');await q('dialog input[type=number]').last().blur()
+ await btn('分析并载入').click()
+ await ready()
+ await p.waitForFunction(()=>document.querySelector('.fname').innerText.includes('stereo-fixture'))
+ await ready()
+ await q('.preview-btn').filter({hasText:'原声'}).click()
+ await wait(140);assert((await status()).peak>.05)
+ await q('.preview-btn').filter({hasText:'重构'}).click()
+ await wait(520);assert((await status()).peak>.025)
+ await btn('全停').click()
+ await pick('Morph Check')
+ await q('.export').click()
+ await shot('export')
+ const data=await download('导出音符','export.wav')
+ const w=new WaveFile(data)
+ assert.equal(w.fmt.numChannels,2);assert.equal(w.fmt.bitsPerSample,24);assert.equal(w.fmt.sampleRate,48000)
+ const sig=w.getSamples()[0],level=sig.reduce((a,v)=>Math.max(a,Math.abs(v)),0)
+ assert(level>10000&&level<8388607)
+ console.log('verified stereo crop, original/reconstruction and 24-bit export',level)
+ await q('.budget').click()
+ await choose('过采样','2');await choose('复音上限','2');await btn('完成').click()
+ await p.keyboard.down('a');await p.keyboard.down('d');await p.keyboard.down('f')
+ await wait(330)
+ assert.equal((await status()).voices,2)
+ await p.keyboard.up('f');await wait(200)
+ assert.equal((await status()).voices,2)
+ await p.keyboard.up('d');await p.keyboard.up('a')
+ await wait(350)
+ assert.equal((await status()).voices,0)
+ assert(!(await status()).fault)
+ assert(!errors.length&&requests.length===0)
+ console.log('passed: offline file, no external requests or JS errors, voice budget, no stuck keys')
+} catch(e){
+ await shot('failure')
+ console.log((await q('body').innerText()).slice(-650),errors)
+ throw e
+}finally{await b.close()}
