@@ -130,11 +130,18 @@ struct Editor::Window {
       if (m.keysDown[i])
         data["keysDown"].push_back(i);
     auto& layers = p.state.at("layers");
+    if (m.randomMaster.unit >= 0)
+      data["meter"]["randomTrace"]["master"] = {m.randomMaster.seed, m.randomMaster.cycle};
     int bins = 0;
     for (size_t i = 0; i < layers.size(); i++) {
       const auto& l = layers[i];
       auto id = p.state["patch"]["groups"].at(l["group"].get<int>())["id"].get<std::string>();
       data["meter"]["levels"][id] = m.levels[i];
+      const auto& trace = m.randomSteps[i];
+      if (trace.unit >= 0) {
+        const auto node = l["steps"].at(trace.unit)["u"]["id"].get<std::string>();
+        data["meter"]["randomTrace"][id + ":" + node] = {trace.seed, trace.cycle};
+      }
       bins += int(l["ids"].size());
     }
     if (m.notes || m.levelL || m.levelR) {

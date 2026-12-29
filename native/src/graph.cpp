@@ -348,9 +348,13 @@ static Step step(const Json& raw, const Json& g, const Layer& l, int& numCords, 
   if (s.kind == Kind::env) {
     const auto& e = (u.contains("env") ? u : g).at("env");
     s.env = {number(e, "a", 0, 10), number(e, "d", 0, 12), number(e, "s", 0, 1), number(e, "r", 0, 12)};
-  } else if (s.kind == Kind::lfo)
+  } else if (s.kind == Kind::lfo) {
     s.lfo = lfo((u.contains("lfo") ? u : g).at("lfo"));
-  else if (s.kind >= Kind::phaser) {
+    uint32_t h = 2166136261u;
+    for (unsigned char ch : l.id + ":" + s.id)
+      h = (h ^ ch) * 16777619u;
+    s.lfo.stream = mix32(h);
+  } else if (s.kind >= Kind::phaser) {
     const auto& fx = u.at("fx");
     check(fx.at("kind") == kind, "FX mismatch");
     s.fx = effect(fx, s.kind);

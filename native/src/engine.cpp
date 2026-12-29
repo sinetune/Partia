@@ -2,6 +2,7 @@
 #include "effects.hpp"
 #include "oscillator.hpp"
 #include "wavetable.hpp"
+#include <random>
 
 namespace partia {
 namespace {
@@ -44,6 +45,7 @@ struct NoiseBank {
   }
 };
 struct Cell {
+  uint32_t lfoSeed = 0, gateCount = 0;
   Block L{}, R{};
   Doubles phase, adj, freq, amp, left, right, gain;
   double clock = 0, cv = 0, env = 0, release = 0, start = 0, timer = 0, lastL = 0, lastR = 0, frame = 0,
@@ -100,6 +102,7 @@ struct Cell {
       line.prepare(s.kind, sr);
   }
   void reset(unsigned seed) {
+    lfoSeed = gateCount = 0;
     clear(phase);
     clear(adj);
     clear(freq);
@@ -167,8 +170,8 @@ struct LayerState {
       const Step& src = l.steps[a.src];
       if (!src.on)
         continue;
-      sum += a.depth * ((rank && src.kind == Kind::lfo)
-                            ? src.lfo.eval(c.clock + src.lfo.phase - rank * src.lfo.step)
+      sum += a.depth * ((rank && src.kind == Kind::lfo && src.lfo.step)
+                            ? src.lfo.eval(c.clock + src.lfo.phase - rank * src.lfo.step, c.lfoSeed)
                             : c.cv);
     }
     return sum;
@@ -371,7 +374,7 @@ void effect(const Layer& l, LayerState& st, const Step& s, Cell& c, double sr, i
 struct Voice {
   std::vector<LayerState> states;
   int key = 0, channel = 0, id = -1, oscCount = 0;
-  uint32_t serial = 0;
+  uint32_t serial = 0, noteSeed = 0;
   double vel = 0, age = 0, off = -1, pos = 0, random = 0;
   bool active = false, latched = false, ended = false, notify = false;
   Voice(const Plan& p, double rate) {
@@ -435,12 +438,12 @@ struct Voice {
         value = st.follower;
         break;
       case Control::master:
-        value = plan.master.eval(e.clock * plan.master.rate + plan.master.phase - phase);
+        value = plan.master.eval(e.clock * plan.master.rate + plan.master.phase - phase, e.lfoSession);
         break;
       case Control::lfo:
         if (r.control >= 0) {
           auto& o = plan.layers[r.src].steps[r.control].lfo;
-          value = o.eval(st.cells[r.control].clock + o.phase - phase);
+          value = o.eval(st.cells[r.control].clock + o.phase - phase, st.cells[r.control].lfoSeed);
         }
         break;
       }
@@ -496,12 +499,18 @@ struct Voice {
           if (!st.started && !o.retrigger)
             c.clock = e.clock * o.rate;
           bool high = cv(Port::trigger) > .5;
-          if (high && !c.high)
+          if (high && !c.high) {
             c.clock = 0;
+            ++c.gateCount;
+          }
           c.high = high;
           double delta = (j == l.primaryLfo ? mod(l, e, 0, Target::rate) : 0) + cv(Port::rate);
           c.clock += dt * clamp(o.rate + delta, 0, 50);
-          c.cv = o.eval(c.clock + o.phase);
+          if (o.shape == Shape::random) {
+            const auto seed = o.retrigger || o.once || c.gateCount ? noteSeed : e.lfoSession;
+            c.lfoSeed = mix32((seed ^ o.stream) + c.gateCount * 0x85ebca6bu);
+          }
+          c.cv = o.eval(c.clock + o.phase, c.lfoSeed);
           break;
         }
         case Kind::velocity:
@@ -769,7 +778,7 @@ struct Voice {
     bool drain = p.hasTail && off >= std::max(.007, p.release);
     controls(e, dt);
     double master =
-        p.master.active ? p.master.eval(e.clock * p.master.rate + p.master.phase) * p.master.depth : 0;
+        p.master.active ? p.master.eval(e.clock * p.master.rate + p.master.phase, e.lfoSession) * p.master.depth : 0;
     for (size_t i = 0; i < p.layers.size(); i++) {
       const auto& l = p.layers[i];
       auto& st = states[i];
@@ -908,6 +917,7 @@ struct Voice {
     off = old.off;
     latched = old.latched;
     random = old.random;
+    noteSeed = old.noteSeed;
     ended = old.ended;
     notify = old.notify;
     if (from.plan.bank != to.plan.bank || from.params[Position] != to.params[Position]) {
@@ -935,6 +945,8 @@ struct Voice {
           continue;
         const auto& v = src.cells[at - ol->steps.begin()];
         c.clock = v.clock;
+        c.lfoSeed = v.lfoSeed;
+        c.gateCount = v.gateCount;
         c.cv = v.cv;
         c.env = v.env;
         c.release = v.release;
@@ -972,6 +984,8 @@ struct Voice {
 };
 
 Engine::Engine(Plan p, double sr) : plan(std::move(p)), sampleRate(sr), params(plan.params) {
+  // Engine construction is on the control thread, never in a sample loop.
+  lfoSession = std::random_device{}();
   int q = plan.quality;
   if (q > 1) {
     int len = 32 * q + 1, h = len / 2;
@@ -1009,6 +1023,8 @@ size_t Engine::count() const {
   return n;
 }
 void Engine::adopt(Engine& prev) {
+  lfoSession = prev.lfoSession;
+  lfoSerial = prev.lfoSerial;
   serial = prev.serial;
   clock = prev.clock;
   volume = prev.volume;
@@ -1055,6 +1071,7 @@ bool Engine::noteOn(int channel, int key, int id, double velocity, bool notify) 
   }
   auto& v = acquire();
   v.trigger(++serial, channel, key, id, velocity, params[Position]);
+  v.noteSeed = mix32(lfoSession + mix32(uint32_t(id)) + (++lfoSerial) * 0x9e3779b9u);
   v.notify = notify;
   return true;
 }
@@ -1172,13 +1189,15 @@ void Engine::observe(Meter& m, int group, int unit) const {
   m.hot = hot;
   m.amount = clamp(params[Morph] +
                    (plan.master.active
-                        ? plan.master.depth * plan.master.eval(clock * plan.master.rate + plan.master.phase)
+                        ? plan.master.depth * plan.master.eval(clock * plan.master.rate + plan.master.phase, lfoSession)
                         : 0));
   clear(m.levels);
   clear(m.probe);
   clear(m.visual);
   clear(m.settings);
   clear(m.keysDown);
+  m.randomSteps = {};
+  m.randomMaster = {};
   m.group = group;
   m.unit = unit;
   const Voice* newest = nullptr;
@@ -1197,11 +1216,20 @@ void Engine::observe(Meter& m, int group, int unit) const {
   if (!newest)
     return;
   m.note = newest->key;
+  if (plan.master.active && plan.master.shape == Shape::random)
+    m.randomMaster = {lfoSession, 0, plan.master.once ? 0. : std::floor(clock * plan.master.rate + plan.master.phase)};
   m.position = newest->pos;
   size_t dest = 0;
   for (size_t i = 0; i < plan.layers.size(); i++) {
     const Layer& l = plan.layers[i];
     const LayerState& st = newest->states[i];
+    const int at = int(i) == group && unit >= 0 && unit < l.control && l.steps[unit].kind == Kind::lfo
+                      ? unit : l.primaryLfo;
+    if (at >= 0 && l.steps[at].on && l.steps[at].lfo.shape == Shape::random) {
+      const auto& c = st.cells[at];
+      const auto& o = l.steps[at].lfo;
+      m.randomSteps[i] = {c.lfoSeed, at, o.once ? 0. : std::floor(c.clock + o.phase)};
+    }
     for (size_t k = 0; k < l.ids.size() && dest + 2 < m.visual.size(); k++, dest += 3) {
       if (l.tap < 0 || !l.active)
         continue;

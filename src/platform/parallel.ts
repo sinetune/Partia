@@ -85,7 +85,7 @@ export class ParallelMixer {
    m.notes+=other.notes;m.oscillators+=other.oscillators;m.held+=other.held
    for(const id in other.levels)m.levels[id]=Math.max(m.levels[id]??0,other.levels[id])
    if(r.newest>newest){
-    newest=r.newest;m.note=other.note;m.position=other.position;m.amount=other.amount
+    newest=r.newest;m.note=other.note;m.position=other.position;m.amount=other.amount;m.randomTrace=other.randomTrace
     if(r.scope)this.scope=r.scope
    }
   }

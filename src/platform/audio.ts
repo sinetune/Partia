@@ -1,6 +1,7 @@
 import type {Plan} from '../dsp/graph'
 import {type Bank, type Clip} from '../dsp/model'
 import type {Meter} from '../dsp/engine'
+import {freshSeed} from '../dsp/random'
 
 function moduleURL(code:string){
  return URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
@@ -41,6 +42,7 @@ export class JobQueue {
  close(){this.worker.terminate();this.jobs.clear()}
 }
 export class BrowserAudio {
+ private readonly lfoSession=freshSeed()
  depth=6;threads=1;underruns=0;lanes:number[]=[]
  private workers:Worker[]=[]
  private installWorkers(){
@@ -157,7 +159,7 @@ export class BrowserAudio {
   this.plan=p;this.bank=b
   if(!this.node)return
   const changed=this.sentBank!==b
-  this.node.port.postMessage({type:'set',plan:p,bank:changed?b:undefined})
+  this.node.port.postMessage({type:'set',plan:p,bank:changed?b:undefined,lfoSession:this.lfoSession})
   this.sentBank=b
  }
  async press(id:number,note:number,velocity:number){

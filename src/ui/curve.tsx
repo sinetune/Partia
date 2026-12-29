@@ -3,12 +3,51 @@ import {ArrowLeft,ArrowRight,Maximize2,PenLine,Waypoints,Trash2,X} from 'lucide-
 import {type LFO,clamp} from '../dsp/model'
 import {curveSegment,curveValue,lfoVal} from '../dsp/math'
 import {S} from './studio'
-import {IconButton,NumberField,Slider,useCanvas,setup,round} from './controls'
+import {IconButton,NumberField,Slider,useCanvas,setup,round,signed} from './controls'
+import {freshSeed} from '../dsp/random'
 
-type Hook={o:LFO;set:(change:Partial<LFO>)=>void}
+type Hook={o:LFO;set:(change:Partial<LFO>)=>void;node?:string}
+// Only redraw when the held step changes. A preview never consumes values
+// from the audio thread. The live view reads its actual seed and cycle.
+function useRandomSteps(o:LFO,node:string){
+ const key=o===S.p.master?'master':S.g.id+':'+node
+ const [preview]=useState(freshSeed)
+ const [current,show]=useState<[number,number]>()
+ useLayoutEffect(()=>{
+  if(o.shape!=='random')return
+  let previous:[number,number]|undefined
+  const refresh=()=>{
+   const next=S.audio.active?S.meter.randomTrace?.[key]:undefined
+   if(next?.[0]!==previous?.[0]||next?.[1]!==previous?.[1])show(next)
+   previous=next
+  }
+  show(undefined);refresh()
+  const timer=window.setInterval(refresh,40)
+  return ()=>clearInterval(timer)
+ },[key,o.shape])
+ const cycle=current?.[1]??0
+ return {seed:current?.[0]??preview,live:!!current,cycle,start:Math.floor(cycle/8)*8}
+}
+export function RandomPreview({o,node}:{o:LFO;node:string}){
+ const r=useRandomSteps(o,node)
+ const points=Array.from({length:8},(_,i)=>{
+  const y=22-19*lfoVal(o,r.start+i,r.seed)
+  return (i*11.25)+','+y+' '+((i+1)*11.25)+','+y
+ })
+ return <svg viewBox="0 0 90 45"><polyline fill="none" stroke="currentColor" stroke-width="1.8" points={points.join(' ')}/></svg>
+}
 type Shape={points:number[];positions:number[];bends:number[]}
 const gap=.00001
-function shape(o:LFO):Shape{
+function shape(o:LFO,r:ReturnType<typeof useRandomSteps>):Shape{
+ if(o.shape==='random'){
+  const points:number[]=[],positions:number[]=[]
+  for(let i=0;i<8;i++){
+   const y=lfoVal(o,r.start+i,r.seed)
+   points.push(y,y);positions.push(i/8,(i+1)/8-.00002)
+  }
+  points.push(o.once?points.at(-1)!:points[0]);positions.push(1)
+  return {points,positions,bends:Array(points.length-1).fill(0)}
+ }
  const points=o.shape==='curve'?[...o.points]:Array.from({length:17},(_,i)=>lfoVal(o,i/16))
  const n=points.length-1
  return {points,positions:o.shape==='curve'&&o.positions?[...o.positions]:points.map((_,i)=>i/n),
@@ -35,8 +74,9 @@ function remove(d:Shape,i:number){
  return true
 }
 function copy(d:Shape){return {points:[...d.points],positions:[...d.positions],bends:[...d.bends]}}
-function Curve({o,set,large=false,expand,close}:{large?:boolean;expand?:()=>void;close?:()=>void}&Hook){
- const d=shape(o),count=d.points.length
+function Curve({o,set,node='lfo',large=false,expand,close}:{large?:boolean;expand?:()=>void;close?:()=>void}&Hook){
+ const random=useRandomSteps(o,node),isRandom=o.shape==='random'
+ const d=shape(o,random),count=d.points.length
  const [selected,select]=useState(0),[brush,setBrush]=useState(false)
  const at=clamp(selected,0,count-1),seg=Math.min(at,count-2)
  const commit=(data:Shape)=>set({shape:'curve',...copy(data)})
@@ -57,15 +97,20 @@ function Curve({o,set,large=false,expand,close}:{large?:boolean;expand?:()=>void
   }
   if(large){
    c.font='10px Plex, monospace';c.fillStyle='#9ba9b8';c.textAlign='center'
-   for(let i=0;i<=4;i++)c.fillText(i*25+'%',X(i/4),h-5)
+   for(let i=0;i<=4;i++)c.fillText(isRandom?String(random.start+i*2):i*25+'%',X(i/4),h-5)
    for(let i=-1;i<=1;i++)c.fillText(String(i),10,Y(i)+3)
   }
   const custom=o.shape==='curve'
+  if(isRandom&&random.live&&!o.once){
+   c.fillStyle='#71e3c11c'
+   c.fillRect(X((random.cycle-random.start)/8),margin,W/8,H)
+  }
   for(const voice of o.step?[2,1,0]:[0]){
    c.beginPath()
    for(let j=0;j<W+1;j++){
     const x=clamp(j/W),t=x-voice*o.step/360
-    const value=custom&&!voice?curveValue(o,x):lfoVal(o,t+(custom?0:o.phase/360))
+    const value=isRandom?lfoVal(o,random.start+Math.min(x*8,7.999999)-voice*o.step/360,random.seed)
+     :custom&&!voice?curveValue(o,x):lfoVal(o,t+(custom?0:o.phase/360))
     c.lineTo(X(x),Y(value))
    }
    c.lineWidth=voice?1:1.9;c.strokeStyle=voice?'#9983d367':'#beabff';c.stroke()
@@ -84,7 +129,7 @@ function Curve({o,set,large=false,expand,close}:{large?:boolean;expand?:()=>void
    c.beginPath();c.arc(x,y,i===at?5:large?4:3,0,Math.PI*2)
    c.fillStyle=i===at?'#71e3c1':'#141925';c.strokeStyle=i===at?'#bffff0':'#c2affe';c.lineWidth=1.7;c.fill();c.stroke()
   }
- },[o,large,at])
+ },[o,large,at,random.seed,random.cycle,random.live])
  function down(e:PointerEvent){
   if(e.button!==0&&e.button!==2)return
   e.preventDefault()
@@ -144,7 +189,9 @@ function Curve({o,set,large=false,expand,close}:{large?:boolean;expand?:()=>void
   <IconButton name="连续画笔" active={brush} click={()=>setBrush(true)}><PenLine/></IconButton>
   {!large&&<IconButton name="精确编辑 LFO 曲线" click={expand}><Maximize2/></IconButton>}
  </div>
- const graph=<div class="well lfo-graph"><canvas data-qa={large?'large-curve':'curve'} ref={ref} onPointerDown={down} onContextMenu={e=>e.preventDefault()} title="点击加点，横纵拖动，Shift 微调，Alt 拖动弯曲，右键删点"/>{!large&&tools}</div>
+ const graph=<div class="well lfo-graph"><canvas data-qa={large?'large-curve':'curve'} ref={ref} onPointerDown={down} onContextMenu={e=>e.preventDefault()} title={isRandom?'每周期取一个新值。手绘会转换为自由曲线。':'点击加点，横纵拖动，Shift 微调，Alt 拖动弯曲，右键删点'}/>
+  {isRandom&&<span class="lfo-sample num" title="采样保持，绿色标记为当前周期">{random.live?'实时 '+signed(lfoVal(o,random.cycle,random.seed),3):o.once?'单次保持':'8 周期预览'}</span>}
+  {!large&&tools}</div>
  if(!large)return graph
  return <article>
   <header class="modal-top row between"><h2>LFO · 自由曲线</h2><div class="row"><button class="mini" onClick={()=>{commit({positions:[0,1],points:[0,0],bends:[0]});select(0);setBrush(false)}}>清空折点</button>{tools}<IconButton name="关闭曲线编辑" click={close}><X/></IconButton></div></header>

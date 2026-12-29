@@ -5,10 +5,10 @@ export function readVisual(e:Engine,probeGroup:string,probeUnit:string,visual:Fl
    let view:Float32Array|undefined
    let settings:Float32Array|undefined
    if(e.count){
-    let age=Infinity
+    let order=-1
     for(let k=0;k<e.current.voices.length;k++){
      const v=e.current.voices[k]
-     if(v.active&&v.age<age){age=v.age;index=k}
+     if(v.active&&v.order>order){order=v.order;index=k}
     }
     if(probeUnit){
      const i=e.plan.layers.findIndex(l=>l.g.id===probeGroup&&l.g.active)

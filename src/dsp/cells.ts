@@ -1,6 +1,7 @@
 import {type Group,type Op,clamp,dbToGain,TAU} from './model'
 import {type Step,type Feed,type Unit,unitLfo,output} from './grid'
 import {lfoVal,Q} from './math'
+import {streamId} from './random'
 import {phaseAfter,phaserGain,type Phaser} from './processors'
 import {NoiseBank} from './noise'
 import {FilterState,TimeState} from './effects'
@@ -23,7 +24,10 @@ export class Cell {
  framePos=0;depth=0;warp=0;waveReady=false
  lastBank?:WaveBank
  waveDC?:Float64Array
- constructor(u:Unit,count:number){
+ readonly lfoStream:number
+ lfoSeed=0;gateCount=0
+ constructor(u:Unit,count:number,group=''){
+  this.lfoStream=u.kind==='lfo'?streamId(group,u.id):0
   const osc=u.kind==='osc'||u.kind==='tone'
   this.covered=new Uint16Array(u.kind==='osc'?u.unison?.count??1:0)
   this.tone=u.kind==='tone'
@@ -42,6 +46,7 @@ export class Cell {
   if(u.kind==='chorus'||u.kind==='delay')this.line=new TimeState()
  }
  reset(id:number){
+  this.lfoSeed=this.gateCount=0
   this.phase.fill(0);this.phaseAdj.fill(0);this.freq.fill(0);this.amp.fill(0)
   this.panL.fill(0);this.panR.fill(0);this.gain.fill(0)
   this.high=false;this.timer=this.start=0
@@ -54,6 +59,7 @@ export class Cell {
   this.settings?.fill(0)
  }
  adopt(old:Cell,ids:number[],prev:number[]){
+  this.lfoSeed=old.lfoSeed;this.gateCount=old.gateCount
   this.cycleRoot=-1
   this.high=old.high;this.timer=old.timer;this.start=old.start
   this.env=old.env;this.release=old.release;this.clock=old.clock;this.cv=old.cv
@@ -82,7 +88,7 @@ export function cv(feeds:Feed[]|undefined,cells:Cell[],steps:Step[],g:Group,rank
   if(!n.on)continue
   if(n.kind==='lfo'&&rank){
    const l=unitLfo(g,n)
-   sum+=depth*lfoVal(l,c.clock+l.phase/360-rank*l.step/360)
+   sum+=depth*(l.step?lfoVal(l,c.clock+l.phase/360-rank*l.step/360,c.lfoSeed):c.cv)
   }else sum+=depth*c.cv
  }
  return sum

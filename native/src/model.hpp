@@ -161,12 +161,20 @@ struct Env {
     return start * v * v;
   }
 };
+// Same counter-based sample-and-hold as src/dsp/random.ts. No generator
+// advances on a read, so multiple routes agree even with a phase offset.
+inline uint32_t mix32(uint32_t x) {
+  x = (x ^ (x >> 16)) * 0x7feb352du;
+  x = (x ^ (x >> 15)) * 0x846ca68bu;
+  return x ^ (x >> 16);
+}
 struct Lfo {
+  uint32_t stream = 0;
   bool retrigger = true, active = false, once = false;
   Shape shape = Shape::sine;
   double rate = 1, phase = 0, step = 0, depth = 0;
   Doubles points, positions, bends;
-  double eval(double t) const {
+  double eval(double t, uint32_t seed) const {
     const double x = once ? clamp(t) : wrap(t);
     switch (shape) {
     case Shape::sine:
@@ -179,8 +187,10 @@ struct Lfo {
       return 1 - 2 * x;
     case Shape::square:
       return x < .5 ? 1 : -1;
-    case Shape::random:
-      return std::sin(std::floor(t) * 42.73 + 31.09) * .92;
+    case Shape::random: {
+      const uint32_t index = once ? 0u : uint32_t(int64_t(std::floor(t)));
+      return double(mix32(seed + (index + 1u) * 0x9e3779b9u)) / 2147483648. - 1;
+    }
     case Shape::curve: {
       int n = int(points.size()) - 1;
       int i = positions.empty()

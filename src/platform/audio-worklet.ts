@@ -29,7 +29,7 @@ class PartiaProcessor extends AudioWorkletProcessor{
     if(m.type==='probe'){this.probeGroup=m.group;this.probeUnit=m.unit}
     else if(m.type==='set'){
      if(m.bank!==undefined)this.bank=m.bank
-     if(!this.engine)this.engine=new Engine(m.plan,this.bank,sampleRate,this.simd)
+     if(!this.engine)this.engine=new Engine(m.plan,this.bank,sampleRate,this.simd,false,m.lfoSession)
      else this.engine.update(m.plan,this.bank)
     }else if(m.type==='on'){
      if(!this.engine?.noteOn(m.id,m.note,m.velocity))this.port.postMessage({type:'busy',id:m.id})

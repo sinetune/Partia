@@ -6,6 +6,7 @@ import {Cell,cv,modBus,partialOp,sweep,sumAudio,audioEffect} from './cells'
 import {unitLfo,unitEnv} from './grid'
 import {waveBand,readWave} from './wave-read'
 import {renderCycles,syncCycles} from './cycles'
+import {freshSeed,mix32} from './random'
 
 type Kernel = (DenseMixer|undefined)[][]
 type SteadyAdd=(count:number,x:number,y:number,m:number,amp:number,delta:number,left:number,right:number)=>void
@@ -18,7 +19,7 @@ function oscillatorKernel(module?:WebAssembly.Module){
 }
 type OscillatorKernel=ReturnType<typeof oscillatorKernel>
 function buf(n=0){return new Float32Array(n)}
-function targetRate(p:Patch,t:number){return p.master.active?lfoVal(p.master,t*p.master.rate+p.master.phase/360):0}
+function targetRate(p:Patch,t:number,seed:number){return p.master.active?lfoVal(p.master,t*p.master.rate+p.master.phase/360,seed):0}
 function frameFor(b:Bank,x:number){return clamp(b.origin+clamp(x)*b.step,0,b.frames-1.0001)}
 function newPhase(x:number){return x-Math.floor(x)}
 function gateMix(x:number){return Math.abs(x)<1e-8?0:x}
@@ -35,7 +36,7 @@ class LayerState {
  lastLeft=0;lastRight=0;follower=0
  constructor(layer:Layer){
   const n=layer.ids.length,{program}=layer
-  this.cells=program.steps.map(s=>new Cell(s.u,n))
+  this.cells=program.steps.map(s=>new Cell(s.u,n,layer.g.id))
   const bus=this.cells[program.bus],view=this.cells[program.tap]
   this.waveL=bus.left;this.waveR=bus.right
   this.freq=view?.freq.subarray(0,n)??new Float64Array(n)
@@ -70,7 +71,8 @@ class Voice {
  pitch=0;targetPitch=0;ended=false
  releaseAt=0
  oscCount=0
- constructor(plan:Plan){this.states=plan.layers.map(l=>new LayerState(l))}
+ noteSeed=0;order=0
+ constructor(plan:Plan,readonly session:number){this.states=plan.layers.map(l=>new LayerState(l))}
  restoreCycles(plan:Plan){
   for(let i=0;i<this.states.length;i++){
    const {cells}=this.states[i]
@@ -81,7 +83,8 @@ class Voice {
    }
   }
  }
- trigger(id:number,note:number,vel:number,p:Patch){
+ trigger(id:number,note:number,vel:number,p:Patch,seed:number){
+  this.noteSeed=seed
   this.releaseAt=0;this.id=id;this.note=note;this.velocity=vel;this.age=0;this.offAge=-1;this.pos=p.position
   this.active=true;this.ended=false;this.rand=2*newPhase(Math.sin(id*61.15)*8173)-1
   this.pitch=this.targetPitch=note
@@ -95,6 +98,7 @@ class Voice {
   for(const s of this.states)for(const c of s.cells)c.release=c.env
  }
  adopt(v:Voice,plan:Plan,old:Plan){
+  this.noteSeed=v.noteSeed;this.order=v.order
   this.releaseAt=v.releaseAt;this.id=v.id;this.note=v.note;this.velocity=v.velocity;this.age=v.age;this.offAge=v.offAge
   this.active=v.active;this.pos=v.pos;this.rand=v.rand;this.pitch=v.pitch;this.targetPitch=v.targetPitch;this.ended=v.ended
   for(let i=0;i<plan.layers.length;i++){
@@ -111,11 +115,12 @@ class Voice {
    case 'key':return clamp((this.note-60)/48,-1,1)
    case 'macro':return p.macro
    case 'follower':return st.follower
-   case 'master':return lfoVal(p.master,t*p.master.rate+p.master.phase/360-phase)
+   case 'master':return lfoVal(p.master,t*p.master.rate+p.master.phase/360-phase,this.session)
    default:{
     if(!(link.controlIndex!>=0))return 0
     const l=link.sourceLfo
-    return lfoVal(l,st.cells[link.controlIndex!].clock+l.phase/360-phase)
+    const cell=st.cells[link.controlIndex!]
+    return lfoVal(l,cell.clock+l.phase/360-phase,cell.lfoSeed)
    }
   }
  }
@@ -184,11 +189,15 @@ class Voice {
       const o=unitLfo(g,u)
       if(!st.started&&!o.retrigger)c.clock=t*o.rate
       const high=cv(inputs.trigger,cells,steps,g)>.5
-      if(high&&!c.high)c.clock=0
+      if(high&&!c.high){c.clock=0;c.gateCount++}
       c.high=high
       const delta=(j===primaryLfo?this.mod(layer,p,t,0,'rate'):0)+cv(inputs.rate,cells,steps,g)
       c.clock+=dt*clamp(o.rate+delta,0,50)
-      c.cv=lfoVal(o,c.clock+o.phase/360)
+      if(o.shape==='random'){
+       const seed=o.retrigger||o.once||c.gateCount?this.noteSeed:this.session
+       c.lfoSeed=mix32((seed^c.lfoStream)+Math.imul(c.gateCount,0x85ebca6b))
+      }
+      c.cv=lfoVal(o,c.clock+o.phase/360,c.lfoSeed)
       break
      }
      case 'velocity':c.cv=this.velocity;break
@@ -204,7 +213,7 @@ class Voice {
   }
   let anySolo=false
   for(const layer of plan.layers)if(layer.g.solo&&layer.g.active)anySolo=true
-  const master=p.master.active?targetRate(p,t)*p.master.depth:0
+  const master=p.master.active?targetRate(p,t,this.session)*p.master.depth:0
   for(let i=0;i<plan.layers.length;i++){
    const layer=plan.layers[i],g=layer.g,st=this.states[i],left=st.waveL,right=st.waveR
    left.fill(0);right.fill(0)
@@ -488,7 +497,7 @@ class GraphRenderer {
  oscillator:OscillatorKernel
  fir:Decimator|null
  gain=0;clock=0;peak=0;hot=false
- constructor(public plan:Plan,public bank:Bank|null,readonly rate:number,module?:WebAssembly.Module,readonly offline=false){
+ constructor(public plan:Plan,public bank:Bank|null,readonly rate:number,module:WebAssembly.Module|undefined,readonly offline:boolean,readonly session:number){
   this.kernels=plan.layers.map(l=>denseKernels(l.sends,module))
   this.oscillator=oscillatorKernel(module)
   this.fir=plan.patch.quality>1?new Decimator(plan.patch.quality):null
@@ -497,7 +506,7 @@ class GraphRenderer {
  acquire(){
   const idle=this.voices.find(v=>!v.active)
   if(idle)return idle
-  const fresh=new Voice(this.plan)
+  const fresh=new Voice(this.plan,this.session)
   this.voices.push(fresh)
   return fresh
  }
@@ -522,7 +531,7 @@ class GraphRenderer {
   // A smaller limit never steals sounding voices, including during structural edits.
   for(const v of other.voices)if(v.active){
    v.restoreCycles(other.plan)
-   const next=new Voice(this.plan)
+   const next=new Voice(this.plan,this.session)
    next.adopt(v,this.plan,other.plan)
    if(other.bank?.token!==this.bank?.token||other.plan.patch.position!==this.plan.patch.position)next.pos=this.plan.patch.position
    this.voices.push(next)
@@ -557,14 +566,16 @@ class GraphRenderer {
   }
  }
 }
-export type Meter={notes:number;peakL:number;peakR:number;position:number;levels:Record<string,number>;oscillators:number;hot:boolean;note:number;held:number;amount:number}
+export type RandomTrace=Record<string,[seed:number,cycle:number]>
+export type Meter={notes:number;peakL:number;peakR:number;position:number;levels:Record<string,number>;oscillators:number;hot:boolean;note:number;held:number;amount:number;randomTrace?:RandomTrace}
 export class Engine {
  current:GraphRenderer;prev:GraphRenderer|null=null
  fade=0;fadeLen=0
  out1=buf(Q);out2=buf(Q)
  bend=0;peakL=0;peakR=0;hot=false
- constructor(plan:Plan,bank:Bank|null,readonly rate:number,readonly simd?:WebAssembly.Module,readonly offline=false){
-  this.current=new GraphRenderer(plan,bank,rate,simd,offline)
+ private serial=0
+ constructor(plan:Plan,bank:Bank|null,readonly rate:number,readonly simd?:WebAssembly.Module,readonly offline=false,readonly session=freshSeed()){
+  this.current=new GraphRenderer(plan,bank,rate,simd,offline,session)
  }
  get count(){return this.current.count}
  get plan(){return this.current.plan}
@@ -573,7 +584,7 @@ export class Engine {
   if(live.plan.signature===plan.signature){
    live.update(plan,bank)
   } else {
-   const next=new GraphRenderer(plan,bank,this.rate,this.simd,this.offline)
+   const next=new GraphRenderer(plan,bank,this.rate,this.simd,this.offline,this.session)
    if(live.count>0){
     next.adopt(live);this.prev=live;this.fadeLen=this.fade=Math.ceil(this.rate*.007)
    }else next.clock=live.clock
@@ -585,7 +596,9 @@ export class Engine {
   const g=this.current
   if(!Number.isFinite(note)||!Number.isFinite(velocity)||(!this.offline&&g.plan.voices>0&&this.count>=g.plan.voices))return false
   const v=g.acquire()
-  v.trigger(id,clamp(note,0,127),clamp(velocity),g.plan.patch);return true
+  v.order=++this.serial
+  const seed=mix32(this.session+mix32(id)+Math.imul(v.order,0x9e3779b9))
+  v.trigger(id,clamp(note,0,127),clamp(velocity),g.plan.patch,seed);return true
  }
  seek(pos:number){
   for(const v of this.current.voices){v.pos=clamp(pos);v.ended=false}
@@ -619,10 +632,11 @@ export class Engine {
   }
  }
  meter():Meter{
-  let age=Infinity,midi=-1,cursor=this.plan.patch.position,osc=0,held=0
+  let midi=-1,cursor=this.plan.patch.position,osc=0,held=0
+  let latest:Voice|undefined,randomTrace:RandomTrace|undefined
   const levels:Record<string,number>={}
   for(const v of this.current.voices)if(v.active){
-   if(v.age<age){age=v.age;cursor=v.pos;midi=v.note}
+   if(!latest||v.order>latest.order){cursor=v.pos;midi=v.note;latest=v}
    if(v.offAge<0)held++
    osc+=v.oscCount
    for(let i=0;i<v.states.length;i++){
@@ -631,7 +645,20 @@ export class Engine {
    }
   }
   const p=this.plan.patch
-  const m={notes:this.count,peakL:this.peakL,peakR:this.peakR,position:cursor,levels,oscillators:osc,hot:this.hot,note:midi,held,amount:clamp(p.morph+p.master.depth*targetRate(p,this.current.clock))}
+  if(latest){
+   if(p.master.active&&p.master.shape==='random')
+    (randomTrace??={}).master=[this.session,p.master.once?0:Math.floor(this.current.clock*p.master.rate+p.master.phase/360)]
+   for(let i=0;i<this.plan.layers.length;i++){
+    const {g,program}=this.plan.layers[i]
+    for(let j=0;j<program.control;j++){
+     const u=program.steps[j].u
+     if(u.kind!=='lfo'||!u.on)continue
+     const o=unitLfo(g,u),c=latest.states[i].cells[j]
+     if(o.shape==='random')(randomTrace??={})[g.id+':'+u.id]=[c.lfoSeed,o.once?0:Math.floor(c.clock+o.phase/360)]
+    }
+   }
+  }
+  const m={notes:this.count,peakL:this.peakL,peakR:this.peakR,position:cursor,levels,oscillators:osc,hot:this.hot,note:midi,held,amount:clamp(p.morph+p.master.depth*targetRate(p,this.current.clock,this.session)),randomTrace}
   this.peakL=this.peakR=0;this.hot=false
   return m
  }

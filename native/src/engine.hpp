@@ -3,6 +3,9 @@
 
 namespace partia {
 struct Meter {
+  struct RandomStep { uint32_t seed = 0; int unit = -1; double cycle = 0; };
+  std::array<RandomStep, MaxLayers> randomSteps{};
+  RandomStep randomMaster;
   int notes = 0, held = 0, note = -1, oscillators = 0;
   double position = 0, amount = 0, levelL = 0, levelR = 0, load = 0;
   bool hot = false;
@@ -32,7 +35,7 @@ public:
   Params params;
   EndSink ends;
   double clock = 0, volume = 0;
-  uint32_t serial = 0;
+  uint32_t serial = 0, lfoSession = 0, lfoSerial = 0;
   std::array<double, 16> bends{};
   std::array<bool, 16> pedal{};
   bool hot = false;

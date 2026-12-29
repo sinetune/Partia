@@ -9,6 +9,7 @@ import {lfoVal} from '../dsp/math'
 import {S} from './studio'
 import {useFrame,setup,type NumberProps,IconButton,Slider,NumberField,Select,Switch,pct,ms,round,formatPan} from './controls'
 import {LfoGraph,EnvGraph,shapeOptions} from './editor'
+import {RandomPreview} from './curve'
 import {categories,tint,possible} from './grid-layout'
 import {palette} from './patchbay'
 import {goto} from './inspector'
@@ -83,6 +84,7 @@ export function Preview({n}:{n:Unit}){
   return <svg viewBox="0 0 90 45"><path d={`M1 42L${a} 3Q${(a+d)/2} ${y} ${d} ${y}H${r}Q${(r+89)/2} 42 89 42`} fill="none" stroke="currentColor" stroke-width="2"/></svg>
  }
  if(k==='tone')return <WavePreview w={n.wave??defaultWave}/>
+ if(k==='lfo'&&unitLfo(S.g,n).shape==='random')return <RandomPreview o={unitLfo(S.g,n)} node={n.id}/>
  if(k==='lfo')return <svg viewBox="0 0 90 45"><polyline fill="none" stroke="currentColor" stroke-width="2" points={Array.from({length:90},(_,i)=>i+','+(22-19*lfoVal(unitLfo(S.g,n),i/90))).join(' ')}/></svg>
  return null
 }
@@ -122,7 +124,7 @@ function Params({n}:{n:Unit}){
   const o=unitLfo(g,n),change=(v:Partial<LFO>)=>update(id,(u,g)=>Object.assign(unitLfo(g,u),v),'lfo'+Object.keys(v)[0])
   return <>
    <Select title="节点波形" options={shapeOptions} value={o.shape} set={shape=>change({shape})}/>
-   <LfoGraph o={o} set={change}/>
+   <LfoGraph o={o} set={change} node={id}/>
    <Row {...main!}/>
    <Row label="起始相位" min={-360} max={360} unit="°" value={o.phase} step={1} set={phase=>change({phase})}/>
    <Row label="分音相差" min={-360} max={360} unit="°" value={o.step} step={1} set={step=>change({step})}/>

@@ -1,4 +1,5 @@
 import {dbToGain} from './model'
+import {noise} from './random'
 
 export const unisonModes=['classic','blurred','uniform','random','hz'] as const
 export type UnisonMode=typeof unisonModes[number]
@@ -13,14 +14,6 @@ export const defaultUnison:Unison={count:1,detune:12,width:.8,phase:.6}
 export const defaultHz=3,defaultSeed=173
 export const extendedUnison=(u:Unison)=>!!(u.mode&&u.mode!=='classic'||u.hz!==undefined||u.seed!==undefined||u.voices!==undefined)
 const wrap=(x:number)=>x-Math.floor(x)
-// Stable over re-trigger, transport, preset recall and worker assignment.
-// This is a distribution generator. No PRNG runs in the rendering loop.
-function noise(seed:number,index:number){
- let x=(seed+Math.imul(index+1,0x9e3779b9))>>>0
- x=Math.imul(x^(x>>>16),0x7feb352d)
- x=Math.imul(x^(x>>>15),0x846ca68b)
- return ((x^(x>>>16))>>>0)/2147483648-1
-}
 export interface UnisonVoice {
  cents:number;hz:number;pan:number;gain:number;phase:number
  scatter:number;blur:number;seed:number

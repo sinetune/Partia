@@ -1,4 +1,5 @@
 import {TAU,clamp,type LFO,type Env} from './model'
+import {freshSeed,noise} from './random'
 export const Q=128
 const table=new Float32Array(16385)
 for(let j=0;j<=16384;j++)table[j]=Math.sin(TAU*j/16384)
@@ -25,7 +26,8 @@ export function curveValue(o:LFO,x:number){
  const t=bend>0?f**(1+7*bend):bend<0?1-(1-f)**(1-7*bend):f
  return o.points[i]+(o.points[i+1]-o.points[i])*t
 }
-export function lfoVal(o:LFO,time:number){
+const previewSeed=freshSeed()
+export function lfoVal(o:LFO,time:number,seed=previewSeed){
  const x=o.once?clamp(time):time-Math.floor(time)
  switch(o.shape){
   case 'sine':return sine(x)
@@ -33,7 +35,7 @@ export function lfoVal(o:LFO,time:number){
   case 'rise':return x*2-1
   case 'fall':return 1-2*x
   case 'square':return x<.5?1:-1
-  case 'random':return Math.sin(Math.floor(time)*42.73+31.09)*.92
+  case 'random':return noise(seed,o.once?0:Math.floor(time))
   case 'curve':return curveValue(o,x)
  }
 }

@@ -18,7 +18,7 @@ self.onmessage=({data:init})=>{
     // The mixer owns the global limit. A per-worker quota can reject a valid
     // retrigger when other workers still have long releases.
     plan.voices=0
-    if(!e)e=new Engine(plan,bank,init.rate,init.simd)
+    if(!e)e=new Engine(plan,bank,init.rate,init.simd,false,m.lfoSession)
     else if(!e.update(plan,bank))throw Error('无法保留当前声部')
    }else if(m.type==='probe'){group=m.group;unit=m.unit}
    else if(m.type==='kill'){e?.panic();ids.clear();ms=frames=load=0}
