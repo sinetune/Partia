@@ -6,6 +6,10 @@
 
 Partia 把自己画的谐波和导入音频的分音轨迹放在同一台乐器里。旋转 Morph，听它们的频率和振幅一起变化。分音组可以重叠发声、接收其他组的输出，也可以调制另一组中指定的分音。
 
+[反馈故障或建议功能](https://github.com/sinetune/Partia/issues/new/choose) · [查看已有讨论](https://github.com/sinetune/Partia/issues) · [参与开发和维护](./docs/RELEASING.md)
+
+**开发进度**　`main` 已加入[随机 LFO 平滑度](#随机-lfo)。要提前试用，请按下方[源码与复测](#源码与复测)构建浏览器版。已发布的 v0.11.0 下载包不含这项改动。
+
 ## 0.11 · 波表与周期查表
 
 [听三段 A2 单音](./docs/wavetable-011.wav) · [下载三个示例和波表（Releases）](../../releases/latest) · [查看渲染对照](./docs/QA.md)
@@ -134,7 +138,7 @@ Partia 把自己画的谐波和导入音频的分音轨迹放在同一台乐器�
 4. **逐分音扫描**　打开 Moving Notches。相邻分音 LFO 差 60°，每 6 根重复，曲线谷底经增益线衰减 36 dB。原有接法继续保留。要直接用谐波编号、Hz 或八度扫描，打开 Spectral Tide。
 5. **Unison**　打开 Wide Saw，切换五种分布或点「逐层精调」。一个键仍占一个复音声部。齐奏共享频率倍率、声像系数和相位表，每层仍独立发声。
 
-### 随机 LFO（开发版）
+### 随机 LFO
 
 在「音色设计」、组内 LFO 节点或全局 LFO 选择「随机」，即可调节**平滑度**。它决定每个周期有多长时间用来滑向下一个随机值。调节时，随机序列和速率保持不变。
 
@@ -251,7 +255,7 @@ npm run test:native:smoke
 
 项目自身的代码采用 [MIT License](./LICENSE)；随附的第三方组件保留各自许可，声明会随构建产物生成。`dist/`、`work/`、`qa/` 和 `node_modules/` 是可重新生成的产物，不进入 Git 仓库，因此请从 GitHub Releases 下载分发包。
 
-[GitHub Actions 发布工作流](./.github/workflows/release.yml) 在推送版本标签（如 `v0.11.0`）时运行：检查版本一致性、安装锁定依赖、执行类型检查和单元测试、构建浏览器版与 Windows 插件、组装示例包和校验清单，并创建 GitHub Release。标签必须等于 `v` 加 `package.json` 中的 `version`；带 `-` 的版本会标为预发布。首次上传仓库、版本升级和本地预演步骤见[发布说明](./docs/RELEASING.md)。
+[GitHub Actions 发布工作流](./.github/workflows/release.yml) 仅在推送 `v` 开头的版本标签时运行。它会检查版本、执行单元测试、构建浏览器版和 Windows 插件，再打包并创建 GitHub Release。日常推送 `main` 只更新源码。提交改动、评审外部贡献和正式发版的步骤见[维护与发布指南](./docs/RELEASING.md)。
 
 **当前验证策略**　复用已有证据，优先让用户实际试用。只做新增或修改的核心功能所需的最小通过性测试。只改文档无需构建。下表保留历史和定向命令，不要默认跑全套、长时间压力、穷举或性能基准。仅在具体故障需要时扩大范围。
 
@@ -262,6 +266,7 @@ npm run test:native:smoke
 | `npm run test:wavetable` | 周期查表、实时调制、旧正弦、WAV 与浏览器编辑和重开。先构建浏览器版 |
 | `npm run test:native:wavetable` | 两种插件与参考引擎的波表输出对照，并检查 VST3 查表输出 |
 | `npm run test:unison` | 核对 Classic 旧音频、五种分布、固定频差、单层控制、SIMD 与 Chrome 单文件保存重载 |
+| `npm run test:random-lfo` | 先构建浏览器版，再按需运行该命令，检查随机重触发、平滑度、各编辑入口及音色重开 |
 | `npm run test:native:unison` | 使用已构建的宿主和两种插件，对照一份含逐层齐奏和 PM 的测试音色 |
 | `npm run build` | 编译 Worker、AudioWorklet、WASM 矩阵、字体和界面，生成单文件 |
 | `npm run typecheck` | 检查源码和 TypeScript 测试 |

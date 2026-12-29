@@ -1,0 +1,28 @@
+name: 功能建议
+description: 描述你想做的声音、调制方法或编辑操作。
+title: "[建议] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先搜索相近建议。若已有相关讨论，可直接在原问题里补充使用场景。
+  - type: textarea
+    id: goal
+    attributes:
+      label: 你想完成什么？
+      description: 可以从一个预设或具体的制音步骤讲起。
+      placeholder: 我在用 LFO 扫动波表位置时，希望……
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: 目前卡在哪里？
+      description: 现在的操作有什么限制？如果已有临时接法，也欢迎写下来。
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: 怎样算达到预期？（选填）
+      description: 可以描述理想的操作、参数范围或听感差异，以及需要保留的旧行为。

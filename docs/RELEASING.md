@@ -1,109 +1,107 @@
-# Partia 开源与发布
+# Partia 维护与发布指南
 
-Partia 的源代码采用 [MIT License](../LICENSE)。依赖的第三方组件保留各自许可证，构建时汇总到 `THIRD_PARTY.txt`；插件包、浏览器版和帮助页都会携带项目及第三方声明。
+平时只想改功能、听效果，做到「日常开发」就够了。推送 `main` 会更新公开源码。推送以 `v` 开头的标签才会启动[发布工作流](../.github/workflows/release.yml)，同时构建浏览器版、VST3 和 CLAP。
 
-`dist/`、`work/`、`qa/` 和 `node_modules/` 是可重新生成的产物，不提交到 Git。对外分发包统一放在 GitHub Releases。`AGENTS.md` 与 `HANDOFF.md` 是面向本机协作的内部交接说明，含本机路径，已从公开仓库排除。
-
-## 工作流做什么
-
-[`.github/workflows/release.yml`](../.github/workflows/release.yml) 只由推送 `v*` 标签触发，运行在 GitHub 托管的 `windows-latest` 上：
-
-1. 核对标签、`package.json` 版本以及构建脚本和原生插件中的版本号是否一致。
-2. 用锁文件安装依赖，运行 TypeScript 类型检查和 Node 单元测试。
-3. 从干净源码构建单文件浏览器版，再下载校验过的原生工具链和 SDK，编译 VST3、CLAP 并运行原有打包脚本。
-4. 组装示例包与 Release 资产的 SHA-256 清单。
-5. 保存 Actions 工作流产物，并用仓库自带的 `GITHUB_TOKEN` 创建 GitHub Release、上传文件。
-
-不需要额外 Secrets 或个人访问令牌，工作流已声明 `contents: write`。如果组织或仓库禁用了 Actions 或写权限，需要在仓库的 **Settings → Actions → General** 中允许。CI 不运行浏览器操作回归、真实 DAW 或安装测试；这些仍需按 [README](../README.md) 的说明在真实环境试用。Windows 插件目前没有代码签名。
-
-一个成功发布的 Release 包含：
-
-| 文件 | 内容 |
+| 想做什么 | 在 GitHub 打开哪里 |
 |---|---|
-| `Partia-<版本>-Windows-x64.zip` | CLAP、完整 VST3 目录、中文安装说明、项目 `LICENSE`、第三方声明和包内 `SHA256SUMS.txt` |
-| `Partia-<版本>.html` | 可直接在桌面 Chrome / Edge 打开的单文件浏览器版 |
-| `Partia-<版本>-Examples.zip` | 三个波表示例音色、试听、原始波表、编辑器和阅读说明 |
-| `SHA256SUMS.txt` | 上述三个下载文件的 SHA-256 |
+| 看最新代码或某次修改 | [Code](https://github.com/sinetune/Partia) · [提交记录](https://github.com/sinetune/Partia/commits/main/) |
+| 收集使用反馈、跟踪功能请求 | [Issues](https://github.com/sinetune/Partia/issues) · [新建反馈](https://github.com/sinetune/Partia/issues/new/choose) |
+| 审阅别人提交的修改 | [Pull requests](https://github.com/sinetune/Partia/pulls) |
+| 看打包进度和失败日志 | [Actions](https://github.com/sinetune/Partia/actions/workflows/release.yml) |
+| 下载已经发布的版本 | [Releases](https://github.com/sinetune/Partia/releases) |
 
-GitHub 还会自动为每个 Release 附上该标签的源码 ZIP 和 tar.gz。这些是源码；依赖由工作流按 `package-lock.json` 和 `native/prepare.py` 中的固定版本重新获取。
+## 日常开发
 
-## 第一次把源码放到 GitHub
+以下命令在项目根目录的 Git Bash 运行。只需在新电脑上首次下载时执行 `git clone https://github.com/sinetune/Partia.git`。已有项目直接使用原目录。
 
-公开仓库是 <https://github.com/sinetune/Partia>。下面保留从零建库时的步骤，供迁移或重新初始化时参考；当前仓库已完成这些步骤。命令在 Git Bash 中、项目根目录执行：
+### 1. 开工前检查
 
 ```bash
-git config user.name "sinetune"
-git config user.email "sinetune@users.noreply.github.com"
-git branch -m main
-git add .
-git status --short
-git commit -m "Open source Partia 0.11.0"
-git remote add origin https://github.com/sinetune/Partia.git
-git push -u origin main
+git status -sb
+git fetch origin
+git status -sb
 ```
 
-`user.name` 和 `user.email` 是提交作者信息，可以换成自己希望公开的名字和邮箱；邮箱也可以使用 GitHub 提供的 noreply 地址。提交前确认 `git status` 中没有 `AGENTS.md`、`HANDOFF.md`、`dist/`、`work/`、`qa/` 或 `node_modules/`；它们应被 `.gitignore` 排除。GitHub 网页上传或 Git 凭证按本机已有方式处理，不要把令牌写进远程地址或仓库文件。
+- `main` 是本地主要分支，`origin/main` 是上一次获取的远端状态。
+- 看到 `behind` 时，先检查是否有未保存的改动。工作区干净且只有远端领先时，可用 `git pull --ff-only origin main` 更新。
+- 看到 `ahead` 表示本地有提交尚未推送。若两边都有新提交，用 `git log --oneline --left-right HEAD...origin/main` 看差异，先保留双方改动再处理分歧。不要用强制推送覆盖他人的工作。
+- 列表中的 `M` 是改过的文件，`??` 是新增且尚未加入 Git 的文件。
 
-推送 `main` 不会创建 Release。确认仓库 Actions 已启用并且允许工作流写入内容后，再推送版本标签。
+### 2. 改完后在本机试用
 
-## 发布当前版本
-
-当前 `package.json` 是 `0.11.0`，对应标签必须是 `v0.11.0`：
-
-```bash
-git tag -a v0.11.0 -m "Partia 0.11.0"
-git push origin v0.11.0
-```
-
-在 GitHub 仓库的 **Actions** 页可以看到运行过程。成功后，**Releases** 页会出现 `Partia 0.11.0` 和上表的四个资产。任一前置步骤失败时不会创建 Release，可以先查看失败日志。临时网络或服务故障可以直接重跑失败任务；如果要改代码、依赖或工作流本身，标签仍指向旧提交，重跑不会生效，必须先删除尚未发布的标签，把修复提交到 `main`，再在修复后的提交上重新打同一个标签：
+首次构建或锁文件更新后，先运行 `npm ci --ignore-scripts --no-fund --no-audit`。日常浏览器迭代可执行以下两行。
 
 ```bash
-git tag -d v0.11.0
-git push origin :refs/tags/v0.11.0
-# 提交修复后，在修复后的提交上重新执行前面的 git tag / git push 命令。
-```
-
-若已经生成过同名 Release，要在网页删除该 Release 后再删除并重推标签，否则同名标签或资产会导致后续步骤失败。
-
-## 后续版本
-
-先更新版本，再提交和打标签。例如升级补丁版本：
-
-```bash
-npm version patch --no-git-tag-version
-npm run check:version
-```
-
-`npm version` 会改 `package.json` 和 `package-lock.json`；其余需要同步的位置由 `npm run check:version` 检查：
-
-- `README.md` 标题下的版本号；
-- `native/CMakeLists.txt` 的 `project(... VERSION ...)`；
-- `native/src/plugin.cpp` 的 CLAP 插件版本；
-- `native/INSTALL.zh-CN.txt` 首行版本。
-
-把这四处改成与 `package.json` 相同的版本后再检查。发布说明、功能章节等叙述文字不要求随版本改动。确认输出 `version ... is consistent` 后提交：
-
-```bash
-git add .
-git commit -m "Release v0.12.0"
-git tag -a v0.12.0 -m "Partia 0.12.0"
-git push origin main
-git push origin v0.12.0
-```
-
-实际命令中的版本号要与新版本一致。带预发布后缀的版本照常打标签，例如 `0.12.0-beta.1` 对应 `v0.12.0-beta.1`，工作流会自动标记为 GitHub prerelease。标签与 `package.json` 不一致时，工作流在安装依赖前就会失败。
-
-## 本地预演
-
-在 Windows x64 的 Git Bash、项目根目录执行。原生部分首次需要联网，准备工具链和 SDK 可能需要一些时间：
-
-```bash
-npm ci --ignore-scripts --no-fund --no-audit
 npm run typecheck
-npm test
 npm run build
-npm run build:native
-npm run package:release
 ```
 
-成功后，发布文件位于 `dist/release/`。校验下载文件可在同一目录运行 `sha256sum -c SHA256SUMS.txt`，或用 Windows 的 `Get-FileHash` 逐个核对。请保留 `AGENTS.md`、`HANDOFF.md`、`work/` 和 `qa/` 在本机，不要为了打包把它们强制加入 Git。
+用桌面 Chrome 或 Edge 打开 `dist/Partia.html`。按改动选择[对应的短测试](../README.md#源码与复测)。例如修改随机 LFO 后，运行 `npm run test:random-lfo`。只改文档时，检查链接和示例即可。
+
+### 3. 保存一次改动，再同步
+
+**提交（commit）** 是本机可回看的记录。**推送（push）** 才会把这些提交送到公开仓库。下面用一次文档修改举例，请将文件名和提交说明换成本次实际内容。
+
+```bash
+git diff --stat
+git diff -- README.md docs/RELEASING.md
+git add -- README.md docs/RELEASING.md
+git diff --cached --check
+git diff --cached
+git commit -m "Clarify the browser development workflow"
+git push --no-follow-tags origin main
+git status -sb
+```
+
+推送前确认当前分支为 `main`，并检查 `git log --oneline origin/main..HEAD` 列出的每个提交。要取消某个文件的暂存，可用 `git restore --staged -- 文件路径`，本地编辑仍会保留。已经公开的普通提交需要撤销时，优先用 `git revert 提交编号` 生成反向提交，检查通过后再推送。
+
+公开提交会显示作者信息。可在 [GitHub 邮箱设置](https://github.com/settings/emails) 找到账号的隐私邮箱，用 `git config --local user.email "你的 GitHub 隐私邮箱"` 只设置当前项目。不要提交令牌、私人音频、本机路径和工作日志。构建产物、依赖及本机交接文件已经由 [忽略规则](../.gitignore) 排除。
+
+## 处理反馈和外部改动
+
+### 从 Issue 到修复
+
+1. 先搜[已有问题](https://github.com/sinetune/Partia/issues)，重复问题可以链接到原讨论。故障优先确认运行格式、版本、预设和最短重现步骤。负载问题再看采样率、缓冲、同时按键数和齐奏层数。
+2. 把能复现的问题缩成一个小测试。修复后写明实际验证的场景和仍待试用的部分。功能建议先明确希望达到的效果和必须保留的旧行为。
+3. 在提交或 PR 说明中用 `Refs #123` 关联讨论。若希望合并到默认分支后关闭问题，可在 PR 说明写 `Fixes #123`。回复用户时区分「已合入 main」和「已发布到哪个版本」。
+4. `.partia` 可能包含 B 区原始音频和自定义波表。公开复现优先使用工厂预设或可分享的最小素材。
+
+### 审阅 Pull Request
+
+外部贡献者可先在 GitHub 点 **Fork**，在自己的副本建分支，提交后向 `sinetune/Partia` 的 `main` 发起 Pull Request（PR）。请说明改动目的、重现步骤、测试结果和兼容性。项目源代码采用 [MIT License](../LICENSE)，第三方代码和素材请注明来源及许可。
+
+维护者可按以下顺序审阅。
+
+1. 在 **Conversation** 读改动目的，在 **Files changed** 看具体差异，特别留意工作流、安装脚本、依赖和打包逻辑。先审查内容，再在隔离环境试运行外部代码。
+2. 对照预设检查音色、路由和旧文件读取。当前仓库仅配置了标签发布流程，普通 PR 不会自动执行该流程。没有自动检查结果时，要看本次实际做过哪些验证。
+3. 需要调整就用 **Review changes → Request changes** 写清重现步骤。确认可合入时可用 **Squash and merge** 将这次贡献合成一条提交。
+4. 合并后，在干净的本地 `main` 运行 `git pull --ff-only origin main`，再继续开发。
+
+## 正式发布
+
+**准备公开下载包时才执行本节。** 浏览器单独迭代时，停在普通推送即可。当前工作流即使收到预发布标签也会构建 Windows 插件。
+
+1. 选一个尚未使用的版本。修复通常升补丁号，新增功能通常升次版本号。可用 `npm version patch --no-git-tag-version` 或 `npm version minor --no-git-tag-version`，二选一。它们更新 `package.json` 和锁文件，不会创建标签。
+2. 同步修改 README 顶端、`native/CMakeLists.txt`、`native/src/plugin.cpp` 和 `native/INSTALL.zh-CN.txt` 的版本号。更新发布说明，写明兼容性、已测范围及已知限制。运行 `npm run check:version`。
+3. 按本次发布范围验证。若要本机预演完整分发，先构建当前版本的浏览器与原生插件，再执行 `npm run package:release`。该命令会重建 `dist/release/`。不要混用旧插件和新网页。
+4. 提交并推送准备好的 `main`。确认工作区干净、当前提交与远端一致，并检查 [Releases](https://github.com/sinetune/Partia/releases) 和现有标签。以下命令会真正启动发布。
+
+```bash
+git fetch origin --tags
+git status -sb
+git rev-parse HEAD origin/main
+```
+
+确认两行提交编号相同，再执行以下命令。标签名由项目版本生成。
+
+```bash
+tag="v$(node -p "require('./package.json').version")"
+node scripts/check-version.mjs "$tag" &&
+git tag -a "$tag" -m "Partia $tag" &&
+git push origin "refs/tags/$tag"
+```
+
+5. 在 [Actions](https://github.com/sinetune/Partia/actions/workflows/release.yml) 确认流程成功。工作流先检查版本、安装锁定依赖、运行类型检查和 Node 测试，然后构建并发布。含连字符的版本会标为预发布。发布使用 GitHub 提供的令牌，无需在仓库中保存个人令牌。
+6. 打开 Release 的 **Assets**，核对 Windows 插件 ZIP、单文件 HTML、示例 ZIP 和 `SHA256SUMS.txt`。将这四个文件下载到同一目录时，可用 `sha256sum -c SHA256SUMS.txt` 校验。GitHub 自动生成的源码归档另列。
+
+如果发布失败，先看第一个失败步骤的日志。临时网络故障可以重试失败的任务。需要改代码时，重跑旧标签仍然使用旧提交。优先修复后使用新的版本号，保留已经公开的标签和下载记录。

@@ -10,6 +10,7 @@
     "test:wavetable": "tsx tests/wavetable.test.ts && node tests/wavetable.mjs",
     "test:native:wavetable": "tsx native/tests/wavetable.ts",
     "test:unison": "tsx tests/unison.test.ts && node tests/unison.mjs",
+    "test:random-lfo": "tsx tests/random-lfo.test.ts && node tests/random-lfo.mjs",
     "test:native:unison": "tsx native/tests/unison.ts",
     "typecheck": "tsc --noEmit",
     "check:version": "node scripts/check-version.mjs",

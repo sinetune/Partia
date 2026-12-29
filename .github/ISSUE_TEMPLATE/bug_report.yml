@@ -1,0 +1,52 @@
+name: 故障反馈
+description: 报告无声、音色异常、卡顿、连线或保存问题。
+title: "[故障] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先搜索已有问题。一个反馈只记录一个可复现的现象。
+        这里是公开页面。.partia 文件会包含 B 区音频和自定义波表。请优先使用工厂预设复现，避免上传私人录音、完整工程或含个人路径的截图。
+  - type: dropdown
+    id: edition
+    attributes:
+      label: 使用哪个版本的 Partia？
+      options:
+        - 浏览器单文件
+        - VST3
+        - CLAP
+        - 多种格式
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 版本和运行环境
+      description: 请填写 Partia 版本或提交编号、操作系统、浏览器或宿主及其版本。
+      placeholder: 例如 Partia 0.11.0，Windows 11，Chrome
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎样重现？
+      description: 请从一个预设开始，说明音符、参数、连线和操作顺序。
+      placeholder: |
+        1. 选择 Wide Saw，进入组内节点。
+        2. 按住 A2，调节……
+        3. 松键后……
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期和实际结果
+      description: 描述听到或看到的差异。若有报错，请附上去除个人信息的报错文字。
+    validations:
+      required: true
+  - type: textarea
+    id: audio
+    attributes:
+      label: 音频设置（选填）
+      description: 涉及负载或爆音时，请补充采样率、缓冲、同时按键数、齐奏层数、过采样和复音上限。
+      placeholder: 例如 48 kHz、128 帧、4 个键、5 层齐奏、1× 过采样、16 音
