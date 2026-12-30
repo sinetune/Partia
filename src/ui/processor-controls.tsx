@@ -4,12 +4,14 @@ import {defaults,maskGain,type Processor} from '../dsp/processors'
 import {useState} from 'preact/hooks'
 import {NumberField,Slider,Select,Switch,pct,signed,round,useFrame,type NumberProps} from './controls'
 import {S} from './studio'
+import {ChordEditor,ChordPlot} from './chord-controls'
 
 type Change=(values:Partial<Processor>)=>void
 const frequencies={min:20,max:20000,step:1,unit:' Hz',log:true}
 const fraction={min:0,max:1,step:.01,format:pct}
 export function mainParam(fx:Processor,set:Change):NumberProps{
  switch(fx.kind){
+  case 'chord':return {...fraction,label:fx.mode==='stack'?'叠加量':'吸附强度',value:fx.wet,init:1,format:pct,set:wet=>set({wet})}
   case 'phaser':return {...fraction,min:.01,label:'宽度',value:fx.width,init:defaults.phaser.width,set:width=>set({width})}
   case 'svf':case 'eq':return {...frequencies,label:fx.kind==='svf'?'截止频率':'均衡频率',value:fx.cutoff,init:defaults[fx.kind].cutoff,set:cutoff=>set({cutoff})}
   case 'chorus':return {label:'合唱深度',value:fx.depth,min:0,max:10,step:.01,unit:' ms',init:defaults.chorus.depth,set:depth=>set({depth})}
@@ -22,6 +24,10 @@ function Row(p:NumberProps){
 export function ProcessorPanel({fx,set}:{fx:Processor;set:Change}){
  const main=mainParam(fx,set)
  return <div class={'ge-fx '+fx.kind}>
+  {fx.kind==='chord'&&<>
+   <ChordEditor fx={fx} set={set}/>
+   <Row {...main}/>
+  </>}
   {fx.kind==='phaser'&&<>
    <div class="row between"><b>扫描标尺</b><Select title="扫描标尺" value={fx.scale} options={[[ 'harmonic','谐波编号'],['hz','Hz'],['octave','八度']]} set={scale=>set({scale})}/></div>
    {fx.scale==='harmonic'?<Row label="凹口间距" min={1} max={128} step={.01} log unit=" H" value={fx.harmonic} init={6} set={harmonic=>set({harmonic})}/>:
@@ -53,7 +59,7 @@ export function ProcessorPanel({fx,set}:{fx:Processor;set:Change}){
    <Row {...fraction} label="反馈" max={.84} value={fx.feedback} init={.38} set={feedback=>set({feedback})}/>
    <Row {...frequencies} label="反馈低通" min={200} value={fx.damping} init={8000} set={damping=>set({damping})}/>
   </>}
-  {fx.kind!=='eq'&&<Row {...fraction} label="干湿比" value={fx.wet} init={defaults[fx.kind].wet} set={wet=>set({wet})}/>}
+  {fx.kind!=='eq'&&fx.kind!=='chord'&&<Row {...fraction} label="干湿比" value={fx.wet} init={defaults[fx.kind].wet} set={wet=>set({wet})}/>}
  </div>
 }
 const modes={low:'低通',high:'高通',band:'带通',notch:'陷波',bell:'钟形',lowShelf:'低架',highShelf:'高架'}
@@ -66,6 +72,7 @@ export function ProcessorPlot({fx,rate,id}:{fx:Processor;rate:number;id:string})
  const line=(f:(x:number)=>number,opacity=1)=><polyline fill="none" stroke="currentColor" stroke-width="1.6" opacity={opacity}
   points={Array.from({length:91},(_,i)=>i+','+(42-clamp(f(i/90))*39)).join(' ')}/>
  let shape,caption
+ if(fx.kind==='chord')return <ChordPlot fx={fx} wet={values?.[0]??fx.wet}/>
  if(fx.kind==='phaser'){
   const cycles=values?.[3]?3*fx[fx.scale]/values[3]:3
   shape=line(t=>maskGain(cycles*t-(values?.[0]??fx.offset),values?.[1]||fx.width,values?.[2]??fx.wet))

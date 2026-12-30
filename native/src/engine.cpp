@@ -47,7 +47,7 @@ struct NoiseBank {
 struct Cell {
   uint32_t lfoSeed = 0, gateCount = 0;
   Block L{}, R{};
-  Doubles phase, adj, freq, amp, left, right, gain;
+  Doubles phase, adj, freq, amp, left, right, gain, weights;
   double clock = 0, cv = 0, env = 0, release = 0, start = 0, timer = 0, lastL = 0, lastR = 0, frame = 0,
          amount = 0;
   std::array<float, 5> settings{};
@@ -87,7 +87,7 @@ struct Cell {
   Cell(const Step& s, size_t bins, double sr) {
     bool osc = s.oscillator();
     if (osc || s.partialNode()) {
-      size_t n = (s.kind == Kind::tone ? 1 : bins) * s.copies;
+      size_t n = (s.kind == Kind::tone ? 1 : bins * s.rows) * s.copies;
       phase.resize(n);
       freq.resize(n);
       amp.resize(n);
@@ -95,8 +95,10 @@ struct Cell {
       if (osc) {
         adj.resize(n);
         right.resize(n);
-      } else
+      } else {
         gain.resize(n);
+        weights.resize(s.rows);
+      }
     }
     if (s.kind == Kind::delay || s.kind == Kind::chorus)
       line.prepare(s.kind, sr);
@@ -110,6 +112,9 @@ struct Cell {
     clear(left);
     clear(right);
     clear(gain);
+    clear(weights);
+    if (!weights.empty())
+      weights[0] = 1;
     clock = cv = env = release = start = timer = lastL = lastR = frame = amount = 0;
     high = false;
     cycle = {};
@@ -124,7 +129,7 @@ struct Cell {
 };
 struct LayerState {
   std::vector<Cell> cells;
-  Doubles dataF, dataA, dataP;
+  Doubles dataF, dataA, dataP, dataWeights;
   Floats signal, unit, fm, pm, am, rm;
   Block localFM{}, localPM{}, localAM{}, localRM{};
   Doubles routeDepth;
@@ -135,9 +140,11 @@ struct LayerState {
     cells.reserve(l.steps.size());
     for (auto& s : l.steps)
       cells.emplace_back(s, n, sr);
-    dataF.resize(n);
-    dataA.resize(n);
-    dataP.resize(n);
+    const size_t rows = l.steps[l.bus].rows;
+    dataWeights.resize(rows);
+    dataF.resize(n * rows);
+    dataA.resize(n * rows);
+    dataP.resize(n * rows);
     if (l.tapped) {
       signal.resize(n * Q);
       unit.resize(n * Q);
@@ -286,6 +293,41 @@ void op(Cell& c, int i, Kind kind, double v, double root, double age, int id) {
     break;
   }
 }
+double snapChord(double freq, double root, const Doubles& notes, double wet) {
+  if (!wet || !(freq > 0 && root > 0 && std::isfinite(freq)))
+    return freq;
+  const double pitch = 12 * std::log2(freq / root);
+  double move = std::numeric_limits<double>::infinity();
+  for (double note : notes) {
+    const double delta = note + 12 * std::ceil((pitch - note) / 12 - .5 - 1e-12) - pitch;
+    if (std::abs(delta) < std::abs(move) - 1e-10 ||
+        (std::abs(std::abs(delta) - std::abs(move)) <= 1e-10 && delta < move))
+      move = delta;
+  }
+  return freq * std::exp2(move * wet / 12);
+}
+void chord(const Cell& src, Cell& dst, const Step& s, double root, double wet) {
+  const auto& fx = s.fx;
+  const auto n = src.freq.size();
+  const size_t count = fx.stackChord ? fx.ratios.size() : 1;
+  const double scale = 1 / std::sqrt(1 + (count - 1) * wet * wet);
+  const double unit = 1 / (1 + (count - 1) * wet);
+  dst.settings = {float(wet), float(s.rows), 0, 0, 0};
+  for (size_t k = 0; k < count; ++k) {
+    const double level = (k ? wet : 1.) * scale;
+    for (size_t j = 0; j < n; ++j) {
+      const auto i = k * n + j;
+      dst.freq[i] =
+          fx.stackChord ? src.freq[j] * fx.ratios[k] : snapChord(src.freq[j], root, fx.intervals, wet);
+      dst.amp[i] = src.amp[j] * level;
+      dst.phase[i] = src.phase[j];
+      dst.left[i] = src.left[j];
+      dst.gain[i] = src.gain[j];
+    }
+    for (size_t r = 0; r < src.weights.size(); ++r)
+      dst.weights[k * src.weights.size() + r] = src.weights[r] * (k ? wet : 1.) * unit;
+  }
+}
 void phaser(const Layer& l, LayerState& st, const Step& s, Cell& c, double dt) {
   const Fx& fx = s.fx;
   auto cv = [&](Port port) { return st.cv(l, s, port); };
@@ -297,11 +339,12 @@ void phaser(const Layer& l, LayerState& st, const Step& s, Cell& c, double dt) {
   double phase = c.clock + fx.offset + cv(Port::offset),
          period = fx.period * std::exp2(clamp(cv(Port::spacing), -10, 10));
   c.settings = {float(wrap(phase)), float(width), float(wet), float(period), float(speed)};
-  for (size_t i = 0; i < l.ids.size() && wet > 0; i++) {
+  for (size_t i = 0; i < c.freq.size() && wet > 0; i++) {
+    const auto id = l.ids[i % l.ids.size()];
     double f = c.freq[i];
-    if (fx.scale == Scale::harmonic ? l.ids[i] > Harmonics : !(f > 0))
+    if (fx.scale == Scale::harmonic ? id > Harmonics : !(f > 0))
       continue;
-    double x = (fx.scale == Scale::harmonic ? l.ids[i] - 1
+    double x = (fx.scale == Scale::harmonic ? id - 1
                 : fx.scale == Scale::hz     ? f
                                             : std::log2(f / 440)) /
                    period -
@@ -550,15 +593,18 @@ struct Voice {
     int fi = int(frame);
     double frac = frame - fi;
     c.amount = s.on ? clamp(base + st.cv(l, s, Port::morph) + mod(l, e, 0, Target::morph)) : 0;
-    for (size_t j = 0; j < l.ids.size(); j++) {
-      auto slot = l.slots[j];
+    if (upstream)
+      c.weights = upstream->dataWeights;
+    for (size_t j = 0; j < c.freq.size(); j++) {
+      const auto id = j < l.ids.size() ? j : j % l.ids.size();
+      auto slot = l.slots[id];
       auto& a = e.plan.partials[slot];
-      int rank = l.ranks[j];
+      int rank = l.ranks[id];
       auto cv = [&](Port p) { return st.cv(l, s, p, rank); };
       double t = clamp(base + cv(Port::morph) + mod(l, e, rank, Target::morph));
       double f = a.ratio * root, amp = a.amp, ph = a.phase;
       if (upstream) {
-        auto k = l.inherited[j];
+        auto k = l.inherited[id] + (j / l.ids.size()) * e.plan.layers[l.source].ids.size();
         f = upstream->dataF[k];
         amp = upstream->dataA[k];
         ph = upstream->dataP[k];
@@ -592,7 +638,7 @@ struct Voice {
     }
     bool fm = st.modBus(st.localFM, s, Port::fm, n), pm = st.modBus(st.localPM, s, Port::pm, n);
     bool am = st.modBus(st.localAM, s, Port::am, n), rm = st.modBus(st.localRM, s, Port::rm, n);
-    int copies = s.copies, bins = tone ? 1 : int(l.ids.size());
+    int copies = s.copies, baseBins = tone ? 1 : int(l.ids.size()), bins = baseBins * s.rows;
     bool plain = !tapped && !fm && !pm && !am && !rm && (tone || !buses);
     double dt = n / sr, ka = 1 - std::exp(-dt / .00125), kf = 1 - std::exp(-dt / .001);
     const WaveBank* table = s.wave.get();
@@ -621,7 +667,9 @@ struct Voice {
       c.cycle.covered.fill(0);
     }
     for (int j = 0; j < bins; j++) {
-      int rank = tone ? 0 : l.ranks[j];
+      const int id = j < baseBins ? j : j % baseBins;
+      const double weight = partial && s.rows > 1 ? partial->weights[j / baseBins] : 1;
+      int rank = tone ? 0 : l.ranks[id];
       auto cv = [&](Port p) { return st.cv(l, s, p, rank); };
       double f = partial ? partial->freq[j] : root * std::exp2(l.tune / 12);
       double a = partial ? partial->amp[j] : 1, initial = partial ? partial->phase[j] : 0;
@@ -637,14 +685,14 @@ struct Voice {
       a = clamp(a * (db ? gain(clamp(db, -96, 42)) : 1), 0, 6);
       double pan = (partial ? partial->left[j] : l.pan) + s.pan + cv(Port::pan);
       double vol = drain ? 0 : clamp(st.cv(l, s, Port::amp, rank, s.sustain ? 1 : double(off < 0)), 0, 4);
-      int base = j * Q;
+      int base = id * Q;
       for (int k = 0; k < copies; k++) {
         int ix = j + k * bins;
         const auto& lane = s.stack[k];
-        double ratio = lane.ratios.empty() ? lane.ratio : lane.ratios[j];
+        double ratio = lane.ratios.empty() ? lane.ratio : lane.ratios[id];
         double freq = f ? std::max(0., f * ratio + lane.offset) : 0;
         double safe = guard(freq, sr), amp = a * (safe * vol * vel) * lane.gain;
-        double phase = initial + (lane.phases.empty() ? lane.angle : lane.phases[j]);
+        double phase = initial + (lane.phases.empty() ? lane.angle : lane.phases[id]);
         double gl = lane.left, gr = lane.right;
         if (pan != 0) {
           double p = clamp(pan + lane.pan, -1, 1), pa = (1 + p) * Tau / 8;
@@ -728,7 +776,7 @@ struct Voice {
                        (!tone && (buses & 8) ? st.rm[h] : 1) * (rm ? st.localRM[i] : 1);
             double val = v * w;
             if (tapped) {
-              st.unit[h] = float(st.unit[h] + w * safe / copies);
+              st.unit[h] = float(st.unit[h] + w * safe * weight / copies);
               st.signal[h] = float(st.signal[h] + val);
             }
             c.L[i] = float(c.L[i] + val * pl);
@@ -822,6 +870,11 @@ struct Voice {
           }
           c.frame = partial->frame;
           c.amount = partial->amount;
+          if (s.kind == Kind::chord && s.on) {
+            chord(*partial, c, s, root, clamp(s.fx.wet + st.cv(l, s, Port::wet)));
+            continue;
+          }
+          c.weights = partial->weights;
           c.freq = partial->freq;
           c.amp = partial->amp;
           c.phase = partial->phase;
@@ -833,16 +886,18 @@ struct Voice {
           }
           if (!s.on)
             continue;
-          for (size_t h = 0; h < l.ids.size(); h++) {
-            int rank = l.ranks[h];
+          for (size_t h = 0; h < c.freq.size(); h++) {
+            const auto bin = h < l.ids.size() ? h : h % l.ids.size();
+            int rank = l.ranks[bin];
             double v = mod(l, e, rank, Target::module, s.id) + st.cv(l, s, Port::amount, rank);
             op(c, int(h), s.kind, v ? clamp(s.value + v * (s.hi - s.lo), s.lo, s.hi) : s.value, root, age,
-               l.ids[h]);
+               l.ids[bin]);
           }
         } else if (s.kind == Kind::out) {
           st.sum(c, s, n);
           if (partial) {
-            for (size_t h = 0; h < l.ids.size(); h++) {
+            st.dataWeights = partial->weights;
+            for (size_t h = 0; h < partial->freq.size(); h++) {
               double f = partial->freq[h], db = partial->gain[h];
               bool valid = std::isfinite(f) && f > 0;
               st.dataF[h] = valid ? std::min(f, sr * 32) : 0;
@@ -968,15 +1023,16 @@ struct Voice {
           int b = tone ? 0 : int(std::find(ol->ids.begin(), ol->ids.end(), l.ids[k]) - ol->ids.begin());
           if (b >= prev)
             continue;
-          for (int a = 0; a < std::min(s.copies, at->copies); a++) {
-            int u = k + a * bins, h = b + a * prev;
-            c.phase[u] = v.phase[h];
-            c.adj[u] = v.adj[h];
-            c.amp[u] = v.amp[h];
-            c.freq[u] = v.freq[h];
-            c.left[u] = v.left[h];
-            c.right[u] = v.right[h];
-          }
+          for (int row = 0; row < std::min(s.rows, at->rows); row++)
+            for (int a = 0; a < std::min(s.copies, at->copies); a++) {
+              int u = k + (row + a * s.rows) * bins, h = b + (row + a * at->rows) * prev;
+              c.phase[u] = v.phase[h];
+              c.adj[u] = v.adj[h];
+              c.amp[u] = v.amp[h];
+              c.freq[u] = v.freq[h];
+              c.left[u] = v.left[h];
+              c.right[u] = v.right[h];
+            }
         }
       }
     }

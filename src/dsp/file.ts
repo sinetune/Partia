@@ -6,6 +6,7 @@ import {ordered} from './graph'
 import {unisonModes,extendedUnison} from './unison'
 import {waveSources,spectralModes,warps} from './wave-read'
 import {waveFrames} from './wave-build'
+import {MAX_CHORD_TONES} from './chord'
 
 const num=(min:number,max:number)=>v.pipe(v.number(),v.finite(),v.minValue(min),v.maxValue(max))
 const int=(min:number,max:number)=>v.pipe(num(min,max),v.integer())
@@ -22,6 +23,8 @@ const env=v.object({a:num(0,10),d:num(0,12),s:num(0,1),r:num(0,12)})
 const ids=v.pipe(v.array(int(1,ACTIVE_ID_LIMIT)),v.maxLength(ACTIVE_ID_LIMIT))
 const wet=num(0,1),filterFields={cutoff:num(20,20000),q:num(.5,16)}
 const processor=v.variant('kind',[
+ v.object({kind:v.literal('chord'),mode:v.picklist(['stack','snap']),wet,
+  intervals:v.pipe(v.array(int(-36,36)),v.minLength(1),v.maxLength(MAX_CHORD_TONES))}),
  v.object({kind:v.literal('phaser'),scale:v.picklist(['harmonic','hz','octave']),
   harmonic:num(1,128),hz:num(10,20000),octave:num(.05,8),width:num(.01,1),offset:num(-1,1),speed:num(-20,20),wet,paused:bool,reverse:bool}),
  v.object({kind:v.literal('svf'),mode:v.picklist(['low','band','high','notch']),...filterFields,wet}),
@@ -90,7 +93,6 @@ export function validate(p:Patch){
      waveFrames(n.wave)
     }
    }
-   compileGrid(group)
   }
   for(const op of group.ops){
    const d=OPS[op.kind]
@@ -98,12 +100,18 @@ export function validate(p:Patch){
   }
  }
  for(const r of p.routes)if(!groups.has(r.from)||!groups.has(r.to))throw Error('连接的组不存在')
- ordered(p)
+ const outputs=new Map<string,number>()
+ for(const g of ordered(p)){
+  const n=outputs.get(g.source)??1
+  if(!g.grid){outputs.set(g.id,n);continue}
+  const program=compileGrid(g,n)
+  outputs.set(g.id,program.steps[program.bus].rows)
+ }
  return p
 }
 const needsPTA7=(p:Patch)=>p.voices===0||p.voices>64||p.groups.some(g=>g.grid?.nodes.some(n=>n.fx))
 const needsPTA8=(p:Patch)=>p.groups.some(g=>g.grid?.nodes.some(n=>n.unison&&extendedUnison(n.unison)))
-export const needsPTA9=(p:Patch)=>p.groups.some(g=>g.grid&&(g.grid.nodes.some(n=>n.wave||n.cycle)||
+export const needsPTA9=(p:Patch)=>p.groups.some(g=>g.grid&&(g.grid.nodes.some(n=>n.wave||n.cycle||n.fx?.kind==='chord')||
  g.grid.links.some(l=>['frame','spectrum','warp'].includes(l.port))))
 /** .partia = PTA4..PTA9 + uncompressed byte count + zlib(JSON header + little-endian f32 input).
  * Store input, not a version-specific compiled DSP plan. */

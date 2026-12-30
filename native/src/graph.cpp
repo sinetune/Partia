@@ -158,7 +158,20 @@ static Fx effect(const Json& f, Kind k) {
   Fx x;
   if (k != Kind::eq)
     x.wet = number(f, "wet", 0, 1);
-  if (k == Kind::phaser) {
+  if (k == Kind::chord) {
+    const auto mode = str(f, "mode");
+    check(mode == "stack" || mode == "snap", "Chord mode");
+    x.stackChord = mode == "stack";
+    for (const auto& value : arr(f, "intervals", 8)) {
+      const double n = value.get<double>();
+      check(n >= -36 && n <= 36 && std::floor(n) == n &&
+                std::find(x.intervals.begin(), x.intervals.end(), n) == x.intervals.end(),
+            "Chord interval");
+      x.intervals.push_back(n);
+      x.ratios.push_back(std::exp2(n / 12));
+    }
+    check(!x.intervals.empty() && x.intervals.front() == 0, "Chord root");
+  } else if (k == Kind::phaser) {
     auto scale = str(f, "scale");
     x.scale = named<Scale>(scale, "harmonic hz octave");
     x.period = number(f, scale.c_str(), .05, 20000);
@@ -340,7 +353,7 @@ static Step step(const Json& raw, const Json& g, const Layer& l, int& numCords, 
   auto kind = str(u, "kind");
   s.kind = named<Kind>(kind, "source osc tone env lfo velocity key macro random gate constant math mix vca "
                              "balance filter drive residue receive out ratio shift low high prism tilt comb "
-                             "limit pluck spread gain phaser svf eq chorus delay");
+                             "limit pluck spread gain phaser chord svf eq chorus delay");
   s.sustain = raw.value("sustain", false);
   s.tail = raw.value("tail", false);
   s.on = u.at("on");
@@ -504,6 +517,18 @@ Plan readPlan(const Json& data, std::shared_ptr<const Bank> bank, const WaveCach
     l.control = integer(d, "control", 0, n - 1);
     for (const auto& raw : steps) {
       auto u = step(raw, g, l, cords, previous);
+      // Derive dimensions from the validated connections, including older
+      // host states with no row metadata. Never trust a serialized stride.
+      if (u.kind == Kind::source && l.source >= 0) {
+        const auto& source = out.layers[l.source];
+        u.rows = source.steps[source.bus].rows;
+      } else if (!u.in[Port::partial].empty()) {
+        u.rows = l.steps[u.in[Port::partial][0].src].rows;
+        if (u.kind == Kind::chord && u.on && u.fx.stackChord)
+          u.rows *= int(u.fx.intervals.size());
+      }
+      check(u.rows <= 64 && (!u.cycles || u.rows == 1), "Invalid partial row count");
+      check(!raw.contains("rows") || raw.at("rows") == u.rows, "Inconsistent partial rows");
       if (u.kind == Kind::env)
         out.release = std::max(out.release, u.env.r);
       if (l.active && u.tail)
@@ -542,9 +567,9 @@ size_t Plan::storage(double sampleRate) const {
   size_t bytes = 0;
   for (const auto& l : layers) {
     auto n = l.ids.size();
-    bytes += n * (24 + (l.tapped ? 1024 : 0) + (!l.sends.empty() ? 2048 : 0));
+    bytes += n * (24 * l.steps[l.bus].rows + (l.tapped ? 1024 : 0) + (!l.sends.empty() ? 2048 : 0));
     for (const auto& s : l.steps) {
-      bytes += 2048 + 48 * (s.kind == Kind::tone ? 1 : n) * s.copies;
+      bytes += 2048 + 48 * (s.kind == Kind::tone ? 1 : n * s.rows) * s.copies;
       if (s.kind == Kind::delay || s.kind == Kind::chorus)
         bytes += size_t(sampleRate * quality * 8 * (s.kind == Kind::delay ? 1 : .023)) + 16;
     }

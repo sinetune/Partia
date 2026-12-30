@@ -3,12 +3,12 @@ import {clamp,OPS} from '../dsp/model'
 import {type Point,path,palette} from './patchbay'
 
 export const width=210
-export const height=(u:Unit)=>Math.max(128,94+ports(u.kind).length*26)
+export const height=(u:Unit)=>Math.max(u.kind==='chord'?194:128,94+ports(u.kind).length*26)
 export const tint=(k:Kind)=>palette[output(k)??'audio']
 export const categories:[string,Kind[]][]=[
  ['声源',['source','osc','tone','residue','receive']],
  ['调制',['env','lfo','gate','velocity','key','macro','random','constant','math']],
- ['分音处理',['phaser',...Object.keys(OPS) as Kind[]]],
+ ['分音处理',['chord','phaser',...Object.keys(OPS) as Kind[]]],
  ['滤波与效果',['svf','eq','chorus','delay','filter','drive']],
  ['音频',['mix','vca','balance']]
 ]

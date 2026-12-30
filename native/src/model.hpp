@@ -88,6 +88,7 @@ enum class Kind {
   spread,
   gain,
   phaser,
+  chord,
   svf,
   eq,
   chorus,
@@ -216,6 +217,8 @@ struct Lfo {
   }
 };
 struct Fx {
+  bool stackChord = false;
+  Doubles intervals, ratios;
   Scale scale{};
   Mode mode{};
   bool paused = false, reverse = false, pingPong = false;
@@ -269,7 +272,7 @@ struct Step {
   Kind kind{};
   bool on = true, sustain = false, tail = false;
   double value = 0, trim = 0, pan = 0, lo = 0, hi = 1;
-  int copies = 1;
+  int copies = 1, rows = 1;
   std::vector<Subvoice> stack;
   std::shared_ptr<const WaveBank> wave;
   std::shared_ptr<const CycleBank> cycles;
@@ -277,7 +280,7 @@ struct Step {
   Lfo lfo;
   Fx fx;
   std::array<std::vector<Feed>, numPorts> in;
-  bool partialNode() const { return kind == Kind::source || (kind >= Kind::ratio && kind <= Kind::phaser); }
+  bool partialNode() const { return kind == Kind::source || (kind >= Kind::ratio && kind <= Kind::chord); }
   bool oscillator() const { return kind == Kind::osc || kind == Kind::tone; }
 };
 struct Matrix {

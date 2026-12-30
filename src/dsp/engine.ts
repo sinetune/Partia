@@ -7,6 +7,7 @@ import {unitLfo,unitEnv} from './grid'
 import {waveBand,readWave} from './wave-read'
 import {renderCycles,syncCycles} from './cycles'
 import {freshSeed,mix32} from './random'
+import {applyChord} from './chord'
 
 type Kernel = (DenseMixer|undefined)[][]
 type SteadyAdd=(count:number,x:number,y:number,m:number,amp:number,delta:number,left:number,right:number)=>void
@@ -27,6 +28,7 @@ class LayerState {
  cells:Cell[]
  freq:Float64Array;amp:Float64Array;phase:Float64Array
  dataF:Float64Array;dataA:Float64Array;dataP:Float64Array
+ dataWeights:Float64Array
  signal:Float32Array;unit:Float32Array
  fm:Float32Array;pm:Float32Array;am:Float32Array;rm:Float32Array
  localFM=buf(Q);localPM=buf(Q);localAM=buf(Q);localRM=buf(Q)
@@ -36,13 +38,15 @@ class LayerState {
  lastLeft=0;lastRight=0;follower=0
  constructor(layer:Layer){
   const n=layer.ids.length,{program}=layer
-  this.cells=program.steps.map(s=>new Cell(s.u,n,layer.g.id))
+  this.cells=program.steps.map(s=>new Cell(s.u,n,layer.g.id,s.rows))
   const bus=this.cells[program.bus],view=this.cells[program.tap]
   this.waveL=bus.left;this.waveR=bus.right
   this.freq=view?.freq.subarray(0,n)??new Float64Array(n)
   this.amp=view?.amp.subarray(0,n)??new Float64Array(n)
   this.phase=view?.phase.subarray(0,n)??new Float64Array(n)
-  this.dataF=new Float64Array(n);this.dataA=new Float64Array(n);this.dataP=new Float64Array(n)
+  const rows=program.steps[program.bus].rows
+  this.dataWeights=new Float64Array(rows)
+  this.dataF=new Float64Array(n*rows);this.dataA=new Float64Array(n*rows);this.dataP=new Float64Array(n*rows)
   this.signal=buf(layer.tapped?n*Q:0);this.unit=buf(layer.tapped?n*Q:0)
   const len=layer.inputs?n*Q:0
   this.fm=buf(len);this.pm=buf(len);this.am=buf(len);this.rm=buf(len)
@@ -253,12 +257,14 @@ class Voice {
      const frame=c.frame=bank?frameFor(bank,position):0
      const fIndex=Math.floor(frame),frac=frame-fIndex
      c.amount=clamp(globalMorph+cv(inputs.morph,cells,steps,g)+this.mod(layer,p,t,0,'morph'))
-     for(let j=0;j<n;j++){
-      const slot=layer.slots[j],part=p.partials[slot],rank=layer.ranks[j]
+     if(src)c.weights.set(src.dataWeights)
+     for(let j=0;j<c.bins;j++){
+      const id=j<n?j:j%n
+      const slot=layer.slots[id],part=p.partials[slot],rank=layer.ranks[id]
       const av=clamp(globalMorph+cv(inputs.morph,cells,steps,g,rank)+this.mod(layer,p,t,rank,'morph'))
       let freq=part.ratio*root,amp=part.amp,phase=part.phase/360
       if(src){
-       const k=layer.inherited![j]
+       const k=layer.inherited![id]+Math.floor(j/n)*plan.layers[layer.source].ids.length
        freq=src.dataF[k];amp=src.dataA[k];phase=src.dataP[k]
       }else if(bank&&av>0){
        const idx=fIndex*bank.stride+slot+1,idx2=idx+bank.stride
@@ -275,24 +281,32 @@ class Voice {
       c.gain[j]=cv(inputs.gain,cells,steps,g,rank)+this.mod(layer,p,t,rank,'gain')
      }
      if(!u.on)c.amount=0
-    }else if(op||u.fx?.kind==='phaser'){
+    }else if(op||u.fx?.kind==='phaser'||u.fx?.kind==='chord'){
      if(!partial){c.freq.fill(0);c.amp.fill(0);c.amount=0;continue}
+     if(u.on&&u.fx?.kind==='chord'){
+      const wet=clamp(u.fx.wet+cv(inputs.wet,cells,steps,g))
+      applyChord(c,partial,u.fx,step.chordRatios!,root,wet)
+      c.settings![0]=wet;c.settings![1]=step.rows
+      continue
+     }
      c.frame=partial.frame;c.amount=partial.amount
+     c.weights.set(partial.weights)
      c.freq.set(partial.freq);c.amp.set(partial.amp);c.phase.set(partial.phase)
      c.panL.set(partial.panL);c.gain.set(partial.gain)
      if(u.fx?.kind==='phaser'){sweep(c,u.fx,step,cells,steps,g,layer.ids,dt);continue}
      if(!op?.on)continue
      const def=OPS[op.kind]
-     for(let j=0;j<n;j++){
-      const rank=layer.ranks[j]
+     for(let j=0;j<c.bins;j++){
+      const id=j<n?j:j%n,rank=layer.ranks[id]
       const offset=this.mod(layer,p,t,rank,'module',op.id)+cv(inputs.amount,cells,steps,g,rank)
       const v=offset?clamp(op.value+offset*(def.max-def.min),def.min,def.max):op.value
-      partialOp(c,j,op,v,root,this.age,layer.ids[j])
+      partialOp(c,j,op,v,root,this.age,layer.ids[id])
      }
     }else if(u.kind==='out'){
      sumAudio(c,inputs.audio,cells,count)
      if(partial){
-      for(let j=0;j<n;j++){
+      st.dataWeights.set(partial.weights)
+      for(let j=0;j<partial.bins;j++){
        const f=partial.freq[j],gain=partial.gain[j]
        const valid=Number.isFinite(f)&&f>0
        st.dataF[j]=valid?Math.min(f,rate*32):0
@@ -331,7 +345,7 @@ class Voice {
      const left=fast?fast.left:c.left,right=fast?fast.right:c.right
      left.fill(0);right.fill(0)
      const kAmp=1-Math.exp(-dt/.00125),kFreq=1-Math.exp(-dt/.001)
-     const bins=tone?1:n
+     const bins=c.bins
      const pos=spec?clamp(spec.position+cv(inputs.frame,cells,steps,g)):0
      const depth=spec?clamp(spec.depth+cv(inputs.spectrum,cells,steps,g)):0
      const amount=spec?clamp(spec.amount+cv(inputs.warp,cells,steps,g)):0
@@ -353,7 +367,8 @@ class Voice {
       c.cycleRoot=-1;c.covered.fill(0)
      }
      for(let j=0;j<bins;j++){
-      const rank=tone?0:layer.ranks[j]
+      const id=tone?0:j<n?j:j%n,rank=tone?0:layer.ranks[id]
+      const rowWeight=partial&&bins>n?partial.weights[Math.floor(j/n)]:1
       let freq=partial?partial.freq[j]:root*2**(baseTune/12),amp=partial?partial.amp[j]:1
       const initial=partial?partial.phase[j]:0
       const detune=u.value+cv(inputs.pitch,cells,steps,g,rank)/100
@@ -366,16 +381,16 @@ class Voice {
       const volume=drain?0:clamp(cv(inputs.amp,cells,steps,g,rank,step.sustain?1:gate),0,4)
       for(let copy=0;copy<voices;copy++){
        const ix=j+copy*bins,lane=lanes[copy]
-       freq=f0?Math.max(0,f0*(lane.ratios?lane.ratios[j]:lane.ratio)+lane.offset):0
+       freq=f0?Math.max(0,f0*(lane.ratios?lane.ratios[id]:lane.ratio)+lane.offset):0
        const safe=harmonicGuard(freq,rate)
        amp=a0*(safe*volume*this.velocity)*lane.gain
-       const phase=initial+(lane.phase?lane.phase[j]:lane.angle)
+       const phase=initial+(lane.phase?lane.phase[id]:lane.angle)
        let lg=lane.left,rg=lane.right
        if(basePan!==0){
         const pan=clamp(basePan+lane.pan,-1,1),pa=(1+pan)*Math.PI/4
         lg=pan===1?0:Math.cos(pa);rg=Math.sin(pa)
        }
-       const base=j*Q
+       const base=id*Q
        if(c.freq[ix]===0&&c.amp[ix]===0){
         c.freq[ix]=freq;c.panL[ix]=lg;c.panR[ix]=rg;c.phaseAdj[ix]=phase
        }
@@ -452,7 +467,7 @@ class Voice {
         const k=base+s
         const w=sine(ph+adj+(!tone&&hasPM?pm[k]:0)+(lp?st.localPM[s]:0))*(1+(!tone&&hasAM?am[k]:0)+(la?st.localAM[s]:0))*(!tone&&hasRM?rm[k]:1)*(lr?st.localRM[s]:1)
         const val=v*w
-        if(tapped){st.unit[k]+=w*safe/voices;st.signal[k]+=val}
+        if(tapped){st.unit[k]+=w*safe*rowWeight/voices;st.signal[k]+=val}
         left[s]+=val*pl;right[s]+=val*pr
         ph+=inc+(!tone&&hasFM?fm[k]/rate:0)+(lm?st.localFM[s]/rate:0);ph-=Math.floor(ph)
         inc+=df;v+=da;pl+=dl;pr+=dr;adj+=dp

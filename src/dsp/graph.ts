@@ -1,5 +1,5 @@
 import {includes,isAR,MAX_HARMONICS,validVoices,type Group,type Route,type Patch} from './model'
-import {compileGrid,type Program} from './grid'
+import {compileGrid,isPartialFX,type Program} from './grid'
 import {lineFrames} from './effects'
 import {defaultUnison,prepareUnison} from './unison'
 import {prepareWave} from './wave-build'
@@ -141,7 +141,8 @@ export function compile(p:Patch,rate:number,enableSIMD=true,threads=1):Plan{
    const k=g.rankIds?.indexOf(id)??-1
    return k<0?j:k
   })
-  const program=compileGrid(g)
+  const upstream=source>=0?layers[source].program:undefined
+  const program=compileGrid(g,upstream?.steps[upstream.bus].rows??1)
   const layer:Layer={program,g,ids,ranks,slots,source,sends:[],mods:[],audio:[],inputs:false,tapped:false,modOnly:false}
   if(source>=0)layer.inherited=ids.map(id=>layers[source].ids.indexOf(id))
   if(g.active){
@@ -184,22 +185,22 @@ export function compile(p:Patch,rate:number,enableSIMD=true,threads=1):Plan{
  let cost=0,bytes=0
  for(const l of layers){
   const n=l.ids.length
-  bytes+=n*(24+(l.tapped?1024:0)+(l.inputs?2048:0))
+  bytes+=n*(24*l.program.steps[l.program.bus].rows+(l.tapped?1024:0)+(l.inputs?2048:0))
   for(const step of l.program.steps){
    const k=step.u.kind
    if((k==='chorus'||k==='delay')&&step.u.on)bytes+=lineFrames(k,rate*factor)*8
    if(k==='osc'||k==='tone'){
     step.stack=prepareUnison(step.u.unison??defaultUnison,k==='tone'?[1]:l.ids)
-    const lanes=(k==='tone'?1:n)*(step.u.unison?.count??1)
+    const lanes=(k==='tone'?1:n*step.rows)*(step.u.unison?.count??1)
     const m=step.inputs
     if(k==='osc'&&step.u.cycle)step.cycles=prepareCycles(p,l,step)
     if(k==='tone'&&step.u.wave)step.waveBank=prepareWave(step.u.wave,!!m.frame,!!m.spectrum,!!m.warp)
     const complex=l.tapped||l.inputs||m.fm||m.pm||m.am||m.rm
     if(l.g.active)cost+=lanes*(complex?1.9:1.04)
     bytes+=lanes*48
-   }else if(k==='source'||step.op||k==='phaser'){
-    bytes+=n*40
-    if(k==='phaser'&&l.g.active&&step.u.on)cost+=n*.12
+   }else if(k==='source'||step.op||isPartialFX(k)){
+    bytes+=n*40*step.rows
+    if(isPartialFX(k)&&l.g.active&&step.u.on)cost+=n*step.rows*(k==='phaser'?.12:.06)
    }
    bytes+=2048
   }

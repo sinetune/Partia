@@ -123,7 +123,7 @@ export function GridEditor(){
     const n=addUnit(group,old.kind,clamp(pos.x,-99000,99000),clamp(pos.y,-99000,99000))
     copies.set(old.id,n.id)
     n.on=old.on;n.value=old.value;n.pan=old.pan;n.trim=old.trim
-    if(old.fx)n.fx={...old.fx}
+    if(old.fx)n.fx=structuredClone(old.fx)
     if(old.unison)n.unison=structuredClone(old.unison)
     if(old.wave)n.wave=structuredClone(old.wave)
     if(old.cycle)n.cycle=true

@@ -1,4 +1,5 @@
 import {clamp,MAX_HARMONICS,TAU} from './model'
+import type {Chord} from './chord'
 
 /** Parameters stored with the graph node. Delay lines, integrators and clocks are voice-local. */
 export type Phaser={
@@ -10,13 +11,14 @@ export type Filter={kind:'svf';mode:'low'|'band'|'high'|'notch';cutoff:number;q:
 export type Equalizer={kind:'eq';mode:'bell'|'lowShelf'|'highShelf';cutoff:number;q:number;boost:number}
 export type Chorus={kind:'chorus';rate:number;depth:number;spread:number;wet:number}
 export type Delay={kind:'delay';time:number;feedback:number;damping:number;pingPong:boolean;wet:number}
-export type Processor=Phaser|Filter|Equalizer|Chorus|Delay
-export type Effect=Exclude<Processor,Phaser>
+export type Processor=Phaser|Chord|Filter|Equalizer|Chorus|Delay
+export type Effect=Exclude<Processor,Phaser|Chord>
 export const processorNames={
- phaser:'分音 Phaser',svf:'多模式滤波',eq:'参数均衡',chorus:'立体声合唱',delay:'立体声延迟'
+ chord:'和弦化',phaser:'分音 Phaser',svf:'多模式滤波',eq:'参数均衡',chorus:'立体声合唱',delay:'立体声延迟'
 } satisfies Record<Processor['kind'],string>
 export const isProcessor=(k:string):k is Processor['kind']=>Object.hasOwn(processorNames,k)
 export const defaults={
+ chord:{kind:'chord',mode:'stack',intervals:[0,4,7],wet:1},
  phaser:{kind:'phaser',scale:'harmonic',harmonic:6,hz:660,octave:1,width:.6,offset:.5,speed:.32,wet:1,paused:false,reverse:false},
  svf:{kind:'svf',mode:'low',cutoff:1200,q:.71,wet:1},
  eq:{kind:'eq',mode:'bell',cutoff:900,q:1,boost:4},

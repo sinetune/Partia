@@ -3,6 +3,7 @@ import {defaults,isProcessor,processorNames,type Processor} from './processors'
 import type {Unison,UnisonPlan} from './unison'
 import type {WaveSpec,WaveBank} from './wave-read'
 import type {CyclePlan} from './cycles'
+import {validIntervals} from './chord'
 export {defaultUnison,type Unison} from './unison'
 
 export const names={
@@ -30,7 +31,8 @@ export const nodeName=(n:Unit)=>n.name||title(n.kind)
 export const unitEnv=(g:Group,u:Unit)=>u.env??g.env
 export const unitLfo=(g:Group,u:Unit)=>u.lfo??g.lfo
 export const controlKinds:Kind[]=['env','lfo','gate','key','macro','random','velocity','constant','math']
-export const output=(k:Kind):Signal|null=>k==='out'?null:k==='source'||k==='phaser'||isOp(k)?'partial':controlKinds.includes(k)?'control':'audio'
+export const isPartialFX=(k:Kind)=>k==='phaser'||k==='chord'
+export const output=(k:Kind):Signal|null=>k==='out'?null:k==='source'||isPartialFX(k)||isOp(k)?'partial':controlKinds.includes(k)?'control':'audio'
 export const portInfo={
  width:['宽度','control',.25,''],offset:['偏移','control',.5,' 周'],speed:['扫描速度','control',.5,' Hz'],
  spacing:['间距','control',1,' oct'],wet:['干湿比','control',.5,''],
@@ -49,6 +51,7 @@ export type Port=keyof typeof portInfo
 export function ports(k:Kind):Port[]{
  if(isOp(k))return ['partial','amount']
  switch(k){
+  case 'chord':return ['partial','wet']
   case 'phaser':return ['partial','width','offset','speed','spacing','wet']
   case 'svf':return ['audio','cutoff','resonance','wet']
   case 'eq':return ['audio','cutoff','resonance','boost']
@@ -85,7 +88,7 @@ export const limits=(port:string):[number,number,number]=>{
 }
 export function unit(kind:Kind,x=0,y=0,id=uid()):Unit{
  const n:Unit={kind,id,x,y,pan:0,trim:0,on:true,value:kind==='filter'?1700:kind==='drive'?2:kind==='constant'?1:0}
- if(isProcessor(kind))n.fx={...defaults[kind]}
+ if(isProcessor(kind))n.fx=structuredClone(defaults[kind])
  if(kind==='lfo'&&id!=='lfo')n.lfo={...lfo(),active:true}
  if(kind==='env'&&id!=='env')n.env={a:.01,d:.32,s:.75,r:.28}
  return n
@@ -122,7 +125,7 @@ export function addUnit(g:Group,kind:Kind,x:number,y:number){
  const n=unit(kind,x,y,id)
  if(id==='env')g.env={a:.01,d:.32,s:.75,r:.28}
  if(id==='lfo')g.lfo=lfo()
- if((isOp(kind)||kind==='phaser')&&g.ops.length+grid.nodes.filter(n=>n.kind==='phaser').length>=24)throw Error('每组最多 24 个分音处理器')
+ if((isOp(kind)||isPartialFX(kind))&&g.ops.length+grid.nodes.filter(n=>isPartialFX(n.kind)).length>=24)throw Error('每组最多 24 个分音处理器')
  if(isOp(kind)){
   g.ops.push({...makeOp(kind),id})
  }
@@ -145,16 +148,16 @@ export function connectGrid(grid:Grid,from:string,to:string,port:Port){
  return link
 }
 export interface Feed {src:number;depth:number}
-export interface Step {sustain?:boolean;toOutput?:boolean;tail?:boolean;u:Unit;op?:Op;stack?:UnisonPlan;cycles?:CyclePlan;waveBank?:WaveBank;inputs:Partial<Record<Port,Feed[]>>}
+export interface Step {sustain?:boolean;toOutput?:boolean;tail?:boolean;u:Unit;op?:Op;stack?:UnisonPlan;cycles?:CyclePlan;waveBank?:WaveBank;rows:number;chordRatios?:number[];inputs:Partial<Record<Port,Feed[]>>}
 export interface Program {
  steps:Step[];control:number;bus:number;tap:number;primaryEnv:number;primaryLfo:number
  release:number;oscillators:number;tones:number;cost:number;signature:string
 }
-export function compileGrid(g:Group):Program{
+export function compileGrid(g:Group,inheritedRows=1):Program{
  const grid=g.grid??initialGrid(g)
  if(grid.nodes.length>MAX_NODES||grid.links.length>MAX_CORDS)throw Error('组内节点或连接超出上限')
  const nodes=new Map(grid.nodes.map(n=>[n.id,n]))
- if(g.ops.length+grid.nodes.filter(n=>n.kind==='phaser').length>24)throw Error('每组最多 24 个分音处理器')
+ if(g.ops.length+grid.nodes.filter(n=>isPartialFX(n.kind)).length>24)throw Error('每组最多 24 个分音处理器')
  if(nodes.size!==grid.nodes.length||new Set(grid.links.map(l=>l.id)).size!==grid.links.length)throw Error('组内编号重复')
  if(grid.nodes.filter(n=>n.kind==='out').length!==1)throw Error('需要一个组输出')
  const incoming=new Map<string,Cord[]>()
@@ -184,7 +187,7 @@ export function compileGrid(g:Group):Program{
   if(index.has(n.id))return index.get(n.id)!
   if(visiting.has(n.id))throw Error('组内连接形成反馈环，请先断开回路')
   visiting.add(n.id)
-  const step:Step={u:n,inputs:{}}
+  const step:Step={u:n,inputs:{},rows:1}
   if(isOp(n.kind)){
    step.op=g.ops.find(o=>o.id===n.id&&o.kind===n.kind)
    if(!step.op)throw Error('找不到分音处理器')
@@ -194,8 +197,20 @@ export function compileGrid(g:Group):Program{
    ;(step.inputs[l.port as Port]??=[]).push({src,depth:l.depth})
   }
   if(n.kind==='env')duration=Math.max(duration,unitEnv(g,n).r)
+  const input=step.inputs.partial?.[0]
+  if(n.kind==='source')step.rows=inheritedRows
+  else if(input)step.rows=steps[input.src].rows
+  if(n.fx?.kind==='chord'){
+   const fx=n.fx
+   if(!validIntervals(fx.intervals))throw Error('和弦音程应从 0 开始，范围 ±36 半音，最多 8 个不同音程')
+   if(input&&n.on){
+    step.chordRatios=fx.intervals.map(x=>2**(x/12))
+    if(fx.mode==='stack')step.rows*=fx.intervals.length
+   }
+   if(step.rows>64)throw Error('和弦化串联后每根分音超过 64 层，请减少和弦音或改用并联')
+  }
   if(n.unison&&(!Number.isInteger(n.unison.count)||n.unison.count<1||n.unison.count>8))throw Error('Unison 必须为 1 到 8 层')
-  if(n.kind==='osc')oscillators+=n.unison?.count??1
+  if(n.kind==='osc')oscillators+=step.rows*(n.unison?.count??1)
   if(n.kind==='tone')tones+=n.unison?.count??1
   if(['filter','drive','vca','balance','mix'].includes(n.kind))cost+=5
   if(n.on&&n.fx)cost+=n.kind==='phaser'?3:n.kind==='chorus'?16:10
@@ -212,7 +227,7 @@ export function compileGrid(g:Group):Program{
   if(s.u.kind==='out'||s.toOutput){
    for(const f of s.inputs.audio??[])if(f.depth)steps[f.src].toOutput=true
    const fx=s.u.fx
-   s.tail=!!(s.u.on&&fx&&fx.kind!=='phaser'&&(fx.kind==='eq'?fx.boost||s.inputs.boost:fx.wet||s.inputs.wet))
+   s.tail=!!(s.u.on&&fx&&fx.kind!=='phaser'&&fx.kind!=='chord'&&(fx.kind==='eq'?fx.boost||s.inputs.boost:fx.wet||s.inputs.wet))
   }
   if(s.sustain||(s.u.kind==='vca'&&s.u.on&&s.inputs.amp)){
    for(const f of s.inputs.audio??[])steps[f.src].sustain=true
@@ -220,7 +235,7 @@ export function compileGrid(g:Group):Program{
  }
  const bus=steps.findIndex(s=>s.u.kind==='out')
  const tap=steps[bus].inputs.tap?.[0]?.src??steps.findIndex(s=>s.u.kind==='osc')
- const signature=steps.map(s=>s.u.id+':'+s.u.kind+':'+(s.u.unison?.count??1)).join(',')+'#'+grid.links.map(l=>l.from+'>'+l.to+'.'+l.port).join(',')
+ const signature=steps.map(s=>s.u.id+':'+s.u.kind+':'+(s.u.unison?.count??1)+':'+s.rows).join(',')+'#'+grid.links.map(l=>l.from+'>'+l.to+'.'+l.port).join(',')
  return {steps,control,bus,tap,primaryEnv:index.get('env')??-1,primaryLfo:index.get('lfo')??-1,
   release:duration,oscillators,tones,cost,signature}
 }

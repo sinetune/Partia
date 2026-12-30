@@ -20,19 +20,23 @@ export class Cell {
  // One small control-rate snapshot, read only for the node under observation.
  settings?:Float32Array
  tone:boolean;bins:number
+ // Relative row weights for the unit-wave tap, independent of envelopes.
+ weights:Float64Array
  cycleRoot=0;cycleGain=0;cycleFull=false;covered:Uint16Array
  framePos=0;depth=0;warp=0;waveReady=false
  lastBank?:WaveBank
  waveDC?:Float64Array
  readonly lfoStream:number
  lfoSeed=0;gateCount=0
- constructor(u:Unit,count:number,group=''){
+ constructor(u:Unit,count:number,group='',rows=1){
   this.lfoStream=u.kind==='lfo'?streamId(group,u.id):0
   const osc=u.kind==='osc'||u.kind==='tone'
   this.covered=new Uint16Array(u.kind==='osc'?u.unison?.count??1:0)
   this.tone=u.kind==='tone'
   if(this.tone)this.waveDC=new Float64Array(u.unison?.count??1)
-  this.bins=u.kind==='tone'?1:osc||output(u.kind)==='partial'?count:0
+  this.bins=u.kind==='tone'?1:osc||output(u.kind)==='partial'?count*rows:0
+  this.weights=new Float64Array(output(u.kind)==='partial'?rows:0)
+  if(this.weights.length)this.weights[0]=1
   const n=this.bins*(osc?u.unison?.count??1:1)
   this.phase=new Float64Array(n);this.phaseAdj=new Float64Array(osc?n:0)
   this.freq=new Float64Array(n);this.amp=new Float64Array(n)
@@ -42,11 +46,12 @@ export class Cell {
   this.left=new Float32Array(len);this.right=new Float32Array(len)
   if(u.kind==='residue')this.noise=new NoiseBank()
   if(u.kind==='svf'||u.kind==='eq')this.filter=new FilterState()
-  if(u.kind==='phaser'||this.filter||osc)this.settings=new Float32Array(5)
+  if(u.kind==='phaser'||u.kind==='chord'||this.filter||osc)this.settings=new Float32Array(5)
   if(u.kind==='chorus'||u.kind==='delay')this.line=new TimeState()
  }
  reset(id:number){
   this.lfoSeed=this.gateCount=0
+  this.weights.fill(0);if(this.weights.length)this.weights[0]=1
   this.phase.fill(0);this.phaseAdj.fill(0);this.freq.fill(0);this.amp.fill(0)
   this.panL.fill(0);this.panR.fill(0);this.gain.fill(0)
   this.high=false;this.timer=this.start=0
@@ -70,8 +75,10 @@ export class Cell {
   if(!this.phaseAdj.length)return
   for(let i=0;i<this.freq.length;i++){
    const bin=i%this.bins,copy=Math.floor(i/this.bins)
-   const slot=this.tone?0:prev.indexOf(ids[bin])
-   if(slot<0||slot>=old.bins)continue
+   const source=this.tone?0:prev.indexOf(ids[bin%ids.length])
+   if(source<0)continue
+   const slot=this.tone?0:source+Math.floor(bin/ids.length)*prev.length
+   if(slot>=old.bins)continue
    const j=slot+copy*old.bins
    if(j>=old.freq.length)continue
    this.phase[i]=old.phase[j];this.phaseAdj[i]=old.phaseAdj[j]
@@ -122,8 +129,8 @@ export function sweep(c:Cell,fx:Phaser,s:Step,cells:Cell[],steps:Step[],g:Group,
  const view=c.settings!
  view[0]=phase-Math.floor(phase);view[1]=width;view[2]=wet;view[3]=spacing;view[4]=speed
  if(!wet)return
- for(let i=0;i<ids.length;i++){
-  c.amp[i]*=phaserGain(fx.scale,ids[i],c.freq[i],spacing,phase,width,wet)
+ for(let i=0;i<c.bins;i++){
+  c.amp[i]*=phaserGain(fx.scale,ids[i%ids.length],c.freq[i],spacing,phase,width,wet)
  }
 }
 export function sumAudio(c:Cell,feeds:Feed[]|undefined,cells:Cell[],count:number){
