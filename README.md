@@ -1,304 +1,89 @@
-# PARTIA　加法合成器
+# Partia · 模块化加法合成器
 
-**0.12.0 · Windows x64 VST3 / CLAP · 单文件浏览器版 · 中文界面**
+**0.12.0 · Windows x64 VST3 / CLAP · 单文件浏览器版 · 中文界面** · [发布说明][release] · [MIT](./LICENSE)
 
-[Windows 插件包](https://github.com/sinetune/Partia/releases/download/v0.12.0/Partia-0.12.0-Windows-x64.zip) · [浏览器单文件](https://github.com/sinetune/Partia/releases/download/v0.12.0/Partia-0.12.0.html) · [音色与试听](https://github.com/sinetune/Partia/releases/download/v0.12.0/Partia-0.12.0-Examples.zip) · [安装说明](./native/INSTALL.zh-CN.txt) · [发布与开源](./docs/RELEASING.md)
+在 A 端画出谐波，在 B 端导入一声金属敲击。Partia 会把手绘谐波和录音中提取的分音配对。按住琴键，转动 **Morph**，每对分音的频率和振幅都会连续变化。还可以把低频单独分组，让低音保持稳定，只改变高频的质感。
 
-[波表和缓存验证](./docs/verification-011.txt)　·　[架构](./docs/ARCHITECTURE.md)　·　[验证记录](./docs/QA.md)　·　[需求原稿](./docs/PLAN-v0.4.md)　·　[MIT License](./LICENSE)
+**[下载浏览器版][browser]** · **[下载 Windows 插件][windows]** · **[音色与试听包][examples]** · [6 秒试听（WAV）][chord-audio] · [使用指南](./docs/GUIDE.md)
 
-Partia 把自己画的谐波和导入音频的分音轨迹放在同一台乐器里。旋转 Morph，听它们的频率和振幅一起变化。分音组可以重叠发声、接收其他组的输出，也可以调制另一组中指定的分音。
+![Partia 0.12 的组内节点。Chord Study 将分音源接入和弦化，再送往加法振荡器，右侧显示小七和弦的四个音程与 64 根分音。](./docs/chord-study.png)
 
-[反馈故障或建议功能](https://github.com/sinetune/Partia/issues/new/choose) · [查看已有讨论](https://github.com/sinetune/Partia/issues) · [参与开发和维护](./docs/RELEASING.md)
+**Chord Study** 将 16 根分音叠成小七和弦，右侧监视器里有 64 根分音。[听同一个 A2 的三种声音][chord-audio]，前两秒是原音，接着叠加小七和弦，最后吸附到 A 小七和弦。
 
-## 0.12 · 和弦化与随机 LFO
+## 第一次打开
 
-[听 6 秒和弦化对照](./docs/chord-study.wav) · [载入 Chord Study 音色](./docs/Chord%20Study.partia) · [查看发布说明](https://github.com/sinetune/Partia/releases/tag/v0.12.0)
+| 你想怎么用 | 从这里开始 |
+|---|---|
+| 直接在电脑上弹 | 用桌面 Chrome 或 Edge 打开[单文件 HTML][browser]，点底部琴键即可发声。文件下载后可离线使用 |
+| 在 DAW 里演奏 | 解压 [Windows x64 插件包][windows]。VST3 保留整个 `Partia.vst3` 文件夹，CLAP 使用 `Partia.clap`。在宿主中扫描并加载到乐器轨。[安装说明](./native/INSTALL.zh-CN.txt) |
+| 复现上图 | 解压[示例包][examples]，点左上角的文件夹图标，载入 `Chord Study.partia`，进入「组内节点」并选中「和弦化」 |
 
-- **[和弦化](#和弦化)**　在「组内节点」选中和弦化，切换「叠加音程」与「调性吸附」。后者默认固定在 C 五声大调。换键时，所有声部仍共用 C、D、E、G、A 这五个目标音级。
-- **[随机 LFO](#随机-lfo)**　可调节 0–100% 平滑度，预览连续八个周期。修复重触发和单次保持，让同一随机源的多条调制线在相同相位读到一致的值。
-- **兼容性**　保留原有 17 个工厂预设的顺序。含和弦化节点的音色需要 0.12 或更新版本。Windows 插件请完整保留 `Partia.vst3` 文件夹或单独使用 `Partia.clap`。
+**用默认音色 Glass Current 试听 Morph**
 
-## 0.11 · 波表与周期查表
+1. 点「音色设计」，按 <kbd>空格</kbd> 保持一个音，把中央的 Morph 从 A 拖到 B。
+2. 在右侧频谱上拖动时间游标，听金属敲击的起音和余音。点「已冻结」让游标继续移动。
+3. 再按 <kbd>空格</kbd> 松键，或按 <kbd>Esc</kbd> 全停。
 
-[听三段 A2 单音](./docs/wavetable-011.wav) · [下载含波表的示例包](https://github.com/sinetune/Partia/releases/download/v0.12.0/Partia-0.12.0-Examples.zip) · [查看渲染对照](./docs/QA.md)
+按 <kbd>Ctrl</kbd> + <kbd>S</kbd> 保存可编辑的 `.partia` 音色，按 <kbd>Ctrl</kbd> + <kbd>O</kbd> 重新载入。点「导出 WAV」可渲染一个带尾音的音符。分享音色前请留意，文件会包含导入 B 区的音频片段。
 
-下面三份音色可直接拖入浏览器版，插件中用「载入音色」。它们独立提供，原来的 17 个工厂预设与顺序保持不变。
+## 从声音找功能
 
-| 试听起点 | 音色 | 可以试的操作 |
+Partia 最多支持 512 个谐波槽和 32 根自由分音。分音组之间可以传递频谱，也可以逐根做 FM、PM、AM 或 RM 调制。
+
+点左上角的音色名称，可选 [17 个工厂预设](./docs/GUIDE.md#预设速查)。[示例包][examples]另含 Chord Study、Cycle Saw、Amber Motion 和 Fold Atlas 四份音色。
+
+| 想听的变化 | 试一试 | 详细操作 |
 |---|---|---|
-| 0 秒 | [Cycle Saw](./docs/Cycle%20Saw.partia) | Wide Saw 的五层齐奏。切换加法振荡器的「周期查表」，重新按键，比较声音和顶栏 DSP |
-| 4 秒 | [Amber Motion](./docs/Amber%20Motion.partia) | 四帧波表。LFO 扫动帧位置和频谱相位，包络改变 Bend，另一个波表振荡器接到 PM |
-| 8 秒 | [Fold Atlas](./docs/Fold%20Atlas.partia) | 把涂抹和折叠烘焙到 32 帧，LFO 只扫帧位置。[独立浮点波表](./docs/Fold%20Atlas.wav) 可导回编辑器 |
-
-![Amber Motion 的实时波表编辑器](./docs/wavetable-editor.png)
-
-### 波表振荡器
-
-在「组内节点」选择波表振荡器，橙色音频端接组输出。原来的独立正弦节点已合并到这里。默认 Sine 仍走原有的正弦内核，旧工程的振荡器编号、音高、路由和齐奏设置保持有效。
-
-- **选波形**　右栏可选正弦、基础波形、三角、锯齿、方波、脉冲、音栓、玻璃和元音。Basic 从正弦过渡到三角、锯齿和方波。点「编辑波表」打开大图，点缩略图或输入帧号定位。手绘会改动最近的原始帧，松手后生效。支持复制帧、删帧和撤销。
-- **导入**　将 WAV 拖进波表编辑器或点「导入 WAV」。支持单声道、立体声左或右声道和合并，自动按每帧 2048 点切分。不足 2048 点时视为一帧。还可指定 256、512、1024、2048、4096 点或整段单周期。输入需对齐周期边界，最多 256 帧、24 MiB。内部每帧 2048 点。普通录音的基频分析和重合成继续走 B 区。
-- **从 A 捕获**　读取 A 原始整数倍分音的振幅和相位，生成一帧。不会写入组内效果、B 轨迹或 Unison。若有发声的非整数倍分音会给出提示。
-- **实时调制**　将 LFO、包络等紫色输出接到「波表位置」「频谱量」或「Warp 量」，点连线调整正负深度。多路控制叠加。波表先做频谱处理，再按波形 Warp 扭曲。灰色线为最近的源帧，浅绿色线显示当前处理形状。节点上方的实时监视器显示含齐奏和调制的实际音频。
-- **离线处理**　「烘焙当前帧」将当前插值位置写成一帧。「烘焙整表」逐帧处理。「生成扫描表」固定源位置，将两种变形的深度从零扫到当前值并写成 32 帧。烘焙后两个模式关闭，接线保留，可继续叠加处理。按面板基值烘焙，不录入正在运行的 LFO、包络、PM、齐奏或下游效果。
-- **导出**　编辑器的「导出波表 WAV」导出处理后的整张表，48 kHz、单声道、32 位浮点，每帧 2048 点。顶栏「导出 WAV」仍用于渲染带包络与效果的立体声音符。
-
-| 变形位置 | 模式 |
-|---|---|
-| 频谱 · 11 种 | Vocode、Form Scale、Stretch、Inharmonic、Smear、Random、Low Pass、High Pass、Disperse、Shepard、Skew |
-| 波形 · 12 种 | Sync、Formant、Quantize、Bend +、Bend −、Squeeze、Expand、PWM、Mirror、Fold、Drive、Asym |
-
-操作分组参考 [Vital 振荡器公开接口](https://github.com/mtytel/vital/blob/636ca0ef517a4db087a6a08a6a8a5e704e21f836/src/synthesis/producers/synth_oscillator.h) 和 [波形编辑器的变形模块](https://github.com/mtytel/vital/blob/636ca0ef517a4db087a6a08a6a8a5e704e21f836/src/common/wavetable/wave_warp_modifier.h)。Partia 使用自己的算法和波形，不读取 Vital 专有工程或预设。强同步、量化和高速调制可能产生混叠，可按需使用已有的 2× 或 4× 过采样。
-
-### 加法振荡器的周期查表
-
-在加法振荡器右栏开启「周期查表」，让分音源直接接入振荡器，Morph 设为 A 端，重新按键。状态显示实际参与查表的层数。新拖入的加法振荡器默认请求查表，原有音色保持原设置，手动启用后保存即可。
-
-1. 分音需能落在同一基频的 1–512 次谐波上。1、1.5、2 倍频可用半个基频表示为第 2、3、4 次谐波。音高不会自动吸附。形状相同的齐奏层可共用波表，逐根初相位不同的层各有自己的周期。
-2. 各层按实际音高取带限表。超出所选表覆盖范围的高次分音继续走原始衰减和逐分音计算。普通整组包络可以在查表后施加。
-3. 逐根失谐、非零 Hz 频移、音频速率路由、逐根调制、跨组继承、中间分音处理器等会沿用逐分音路径。持音期间扫入 B、弯音或编辑图时会恢复原状态继续发声。恢复固定条件后重新按键即可使用缓存。两种路径有极小的浮点与插值差异。
-
-![五层齐奏的音高、声像、相位和增益](./docs/unison-voices.png)
-
-### 0.10 · 试试逐层齐奏
-
-打开 **Wide Saw → 组内节点 → 加法振荡器**。右栏可以选择 1–8 层，1 层关闭齐奏。加法和波表振荡器都可单独设定。预览中的柱高表示首根分音的音高偏移，绿点偏左、紫点偏右、橙点居中。点「逐层精调」打开表格。
-
-[听六个 A2 单音](./docs/unison-010.wav) · [加载最后一段的 Five Voices 音色](./docs/Five%20Voices.partia)
-
-| 起点 | 模式 | 听什么 |
-|---|---|---|
-| 0 秒 | Classic | 保留旧版音分、声像对称展开和每根分音的起始相位差 |
-| 3 秒 | Blurred | 每层各根分音的失谐不同，拍频更分散 |
-| 6 秒 | Uniform | 音分等距，声像左右交错，各层按相同间隔错开相位 |
-| 9 秒 | Random | 分层随机分配音高、声像和相位。它和 Blurred 都可以点骰子换一组，结果随音色保存 |
-| 12 秒 | Hz | 对一层中的各根分音加相同的频移。失谐设为 ±3 Hz 时，换八度后两端仍相差 6 Hz |
-| 15 秒 | Five Voices | 在 Blurred 上手调第 1 层音高、第 3 层声像、第 4 层相位和第 5 层增益 |
-
-表中可独立设置音高（±1200 ct 或 ±100 Hz）、声像（−100 到 +100）、起始相位偏移（±180°）和增益（−96 到 +12 dB）。拖动数值、按住 Shift 微调或点入精确值。橙色单元格固定，右键恢复跟随。每行右侧可以整层恢复，「全部跟随」也会清除隐藏层和另一种音高单位的手调值。减少层数会暂时隐藏高编号层，恢复层数可找回参数。
-
-音高与相位栏显示首根分音的偏移。手调后，这一层所有分音使用同一偏移。音分和 Hz 独立保存，声像还会叠加振荡器与分音路径的设置。增益作用于该层音频和带振幅的逐分音发送，原有的单位波形发送仍独立于音量。
-
-这五种分布使用 Partia 自己的算法。模式和逐层编辑参考 [Image-Line Harmor 手册中的 Unison 说明](https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/plugins/Harmor.htm)。Hz 在 Partia 中采用固定频差。
-
-## 直接使用
-
-### Windows 插件
-
-1. 从 [GitHub Releases](../../releases/latest) 下载最新版的 `Partia-<版本>-Windows-x64.zip` 并解压。按宿主支持情况选一种格式。VST3 请保留 **整个 `Partia.vst3` 文件夹**，包括 `Contents/x86_64-win/Partia.vst3`。CLAP 使用单独的 `Partia.clap`。从源码构建时，未压缩产物在 `dist/Windows-x64/`。
-2. 用自己管理的插件目录，在支持自定义路径的宿主里选中相应扫描目录，重新扫描。在新建空工程的乐器轨上加载 Partia，送入 MIDI 音符。声音走宿主立体声输出。两种格式均为 x64、32 位浮点音频，编辑器需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。面板关闭时仍可演奏。包未签名，不会自动安装到系统或改动现有工程。
-3. 左上角选择 17 个预设。先试 **Spectral Tide**。宿主可自动化 Morph、Macro、Output、Position、Playback Speed 和 Noise。其余参数在双层蓝图里编辑和调制。跨格式交换音色使用 `.partia`。宿主状态会保存分音图、原始 B 素材和分析轨迹。暂未在实际 DAW 和物理声卡上验收，已测范围见 [QA](./docs/QA.md)。
-
-![VST3 在独立测试宿主接收 A4，波形、分音组电平与按键同步](./docs/native-host.png)
-
-### 浏览器版
-
-在桌面 Chrome 或 Edge 中打开从 Release 下载的 `Partia-<版本>.html`；从源码构建后也可打开 `dist/Partia.html`。它是自包含文件，首次演奏不需要安装依赖、联网或启动服务。素材在本机解码。只在主动连接 MIDI 时才会申请相应的设备权限。
-
-### 从这三个音色开始
-
-[听三组单音对照](./docs/processors.wav) · [分音 Phaser](./docs/phaser.png) · [共振滤波](./docs/resonance.png) · [回声与合唱](./docs/echo.png) · [复音设置](./docs/voices.png)
-
-点左上角的音色名称，选择 **Spectral Tide**。进「组内节点」，按空格保持一个音。点选绿色 Phaser，卡片上的凹口和速度显示跟随当前声部，右栏显示处理后的分音。再次按空格松键，Esc 全停。
-
-| 预设 | 试听文件中的起点 | 可直接尝试 |
-|---|---|---|
-| Spectral Tide | 0.00 秒旁通，3.97 秒开启 | 暂停扫描，切换三种标尺，转动偏移，再换一个八度演奏 |
-| Velvet Cut | 7.94 秒旁通，10.33 秒开启 | 拉长「滤波包络」的起音。切换带通或陷波，听共振 Q 如何改变带宽 |
-| Echo Bloom | 12.72 秒旁通，13.53 秒开启 | 短按一个键，听 275 ms 间隔的左右回声。关闭乒乓，调低反馈低通 |
-
-每组先旁通新处理器，再开启它们。两遍使用相同音高、力度、包络和音量，保留处理器造成的电平变化。
-
-#### 分音 Phaser
-
-从左侧搜索 Phaser，拖到「分音源 → 加法振荡器」的绿线上。连线发亮时松开即可插入。也可从处理器分叉到另一颗振荡器或组输出的分音端。[Harmor 手册](https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/plugins/Harmor.htm)中的分音扫描提供了交互参考。这里用周期性的凹口改变分音振幅，保留每根分音的频率和相位。
-
-| 扫描标尺 | 偏移为零时的基准 | 对同一组分音的作用 |
-|---|---|---|
-| 谐波编号 | H1 | 间距 6 时依次命中 H1、H7、H13。拆组、缺失编号、频偏或倍频都不会重编号。自由分音直通 |
-| Hz | 0 Hz | 取入口处实际频率。间距 660 Hz 时，660、1320、1980 Hz 同时落在谷底，包含自由分音 |
-| 八度 | A4，440 Hz | 按频率比排列。间距 1 oct 时，220、440、880 Hz 在同一位置，包含自由分音 |
-
-三种标尺各自记住间距。宽度决定一周中凹口覆盖的比例，偏移以周为单位。扫描速度为每秒移动的周数，正值向高处移动，负值反向。按「暂停扫描」固定扫描相位，偏移仍能调制。「反向」翻转叠加调制后的速度。100% 湿声时凹口中心完全消音。
-
-宽度、偏移、扫描速度、间距和干湿比各有一个紫色控制输入。每个输入都能接多条线，点线输入有符号深度。间距线的 +1 oct 表示翻倍。**Spectral Tide** 的 LFO 同时控制宽度与速度，包络控制偏移。要按上表定位谷底，可先暂停、断开偏移控制并把偏移设为零，再重新按键。
-
-#### 滤波与效果
-
-在「组内节点」左栏向下滚动至「滤波与效果」，或搜索下表中的关键词。拖到振荡器与组输出之间的橙色音频线上可串联。并联时可将湿声设为 100%，让干声走原来的线，再用连线深度配平。
-
-| 搜索 | 处理方式 |
-|---|---|
-| 多模式滤波 / SVF | 二阶低通、高通、带通、陷波。频率线以八度计，共振线直接叠加 Q。选中时卡片显示当前响应和频率 |
-| 参数均衡 / EQ | 钟形、低架和高架，±18 dB。调节频率、Q 和增益。串联多颗可做多段均衡 |
-| 立体声合唱 / Chorus | 左右声道围绕 12 ms 做微小延迟变化。可调速率、深度、左右相差和干湿比 |
-| 立体声延迟 / Delay | 1–1000 ms，反馈 0–84%，可调反馈低通与干湿比。乒乓模式将湿声输入合为单声道，从左侧开始交替重复 |
-
-这四个节点在**每个琴键内部**独立运行。可以用跨组音频节点汇入同一个键的多个组。不同琴键各自保留滤波状态和回声缓冲，尾音仍占复音。导出 WAV 时会等效果自然衰减。关闭节点会清掉该节点的历史，Esc 清掉全部声部及回声。
-
-### 编辑和试听
-
-[对比试听四个 A2 单音](./docs/motion-unison.wav) · [自由曲线](./docs/curve.png) · [分音扫描](./docs/moving.png) · [齐奏](./docs/unison.png)
-
-1. **分音参数**　「音色设计」的骰子作用于当前的振幅、相位或频偏。Shift 框选后只改选中分音，未框选时改全部。相位范围 ±180°，频偏范围 ±100 音分。自由分音按自己的基准频率偏移，右键回到基准。
-2. **删除**　总蓝图选组或连线按 Delete，Shift 多选组可一起删。保留至少一组，固定 A/B 输入与主输出不能删除。组内图可删除节点和线，保留组输出。Ctrl+Z 可撤销。
-3. **自由曲线**　LFO 图右上角可切换控制点和画笔，点放大键进入精调。点击加点，横纵拖动，按 Shift 微调，Alt 上下拖动弯曲一段，右键删点。放大页可直接输入时间百分比和幅度值。循环首尾联动，固定首尾时间。每个 LFO 最多 256 个控制点。
-4. **逐分音扫描**　打开 Moving Notches。相邻分音 LFO 差 60°，每 6 根重复，曲线谷底经增益线衰减 36 dB。原有接法继续保留。要直接用谐波编号、Hz 或八度扫描，打开 Spectral Tide。
-5. **Unison**　打开 Wide Saw，切换五种分布或点「逐层精调」。一个键仍占一个复音声部。齐奏共享频率倍率、声像系数和相位表，每层仍独立发声。
-
-### 和弦化
-
-载入 [Chord Study 音色](./docs/Chord%20Study.partia)，进入「组内节点」，点「和弦化」。也可以把「分音处理」里的「和弦化」拖到「分音源 → 加法振荡器」的绿色线上。[听 6 秒对照](./docs/chord-study.wav)，从 0、2、4 秒起分别是原音、叠加小七和弦、吸附到 A 小七和弦。要复现最后一段，按住 A2，选「调性吸附」中的 A 和 Min7。
-
-| 模式 | 如何改变声音 |
-|---|---|
-| 叠加音程 | 保留原音，按音程复制每根分音。默认叠加 +4 和 +7 半音。叠加量控制新增音的相对振幅，并补偿整体电平。一个键仍占一个复音声部。 |
-| 调性吸附 | 选定主音和调式后，所有琴键共用同一套目标音。默认 C 五声大调（C、D、E、G、A），切到 C 五声小调时为 C、E♭、F、G、B♭。每根分音移向最近的目标音，按八度重复，等距选低音。吸附强度决定移动的音分比例，分音数量保持不变。 |
-
-两种模式分别记住音程与调性，共用干湿比。「调性吸附」提供 12 个主音、五声大调、五声小调、7 种自然调式和 14 种和弦，也可以点选琴键自定义音阶。已保存的调性会保留。早期跟随按键的吸附音色载入时，会用音色参考键和原有音程确定固定调性。
-
-「叠加音程」保留 14 种预设，支持点选音级或输入 ±36 半音内的整数，含原音最多 8 个音程。紫色干湿比输入接受多路调制。后续算子按各音程的实际频率处理，矩阵仍按原始分音编号路由。叠加与 Unison 会共同增加计算量，串联后每根原始分音最多展开 64 层。含该节点的 PTA9 音色需要 Partia 0.12 或更新版本。
-
-### 随机 LFO
-
-在「音色设计」、组内 LFO 节点或全局 LFO 选择「随机」，即可调节**平滑度**。它决定每个周期有多长时间用来滑向下一个随机值。调节时，随机序列和速率保持不变。
-
-| 平滑度 | 以 4 Hz 为例，每个周期 250 ms |
-|---|---|
-| 0% | 保持 250 ms，到下一周期直接跳变。旧音色默认使用此设置 |
-| 50% | 先保持 125 ms，再用 125 ms 平滑过渡 |
-| 100% | 用整个 250 ms 从当前值滑到下一值，起点和终点斜率均为零 |
-
-开启「重触发」时每次按键重新取值，关闭时同一节点的声部跟随共同时间轴。「单次」只取一个值并保持到下一次触发，因此平滑度暂时不可调。全局 LFO 由所有琴键共享。平滑度随音色保存，旧版本可能忽略这个参数。
-
-图中显示八个周期，演奏时绿色标记指示当前周期。一个随机 LFO 接多条线时，各目标在相同相位读到同一个值。分音相差和跨组相位偏移仍可使用。随机序列不写入音色，每次新建引擎或导出可产生不同结果。
-
-### 复音与多线程
-
-原生插件在宿主音频线程中合成，缓冲由宿主设置。下文的单线程和 2 / 4 Worker 仅用于浏览器。两端采用相同的复音选择规则。
-
-点顶栏「预算」选择常用档位、**自定义**正整数，或选 **不限**，顶栏显示 ∞。预设沿用 16 音初值，打开文件时恢复其中保存的设置。调低上限时，已经在响的声部和尾音会播完。达到自定上限后，新按键才会被拒绝。
-
-顶栏 **DSP** 显示渲染时间与音频缓冲时长的比值，浏览器按时间窗粗测，并行时取最忙的线程。**预算** 根据节点图估算，空闲时按一音估算。两者都不代表整机 CPU。时间和内存估算只用于提醒。负载高时不会自动拦截新音、降低过采样或删除分音与路由。不限模式仍受实际机器资源约束，出现爆音、断续时请自行调低复音或点「全停」。长延迟和高过采样会增加每个键的内存用量。
-
-- 弹奏时优先试默认低延迟模式。需要更多复音可等尾音结束后切至 2 或 4 个 Worker，再调高复音上限。显示的渲染粗测是音频计算所占时间比例，不等于整机 CPU 使用率。
-- 并行只按完整琴键分摊，每个声部在一个线程内运行。48 kHz 时可选 24、32、48、64 或 96 ms 的预缓冲，默认 48 ms。实际按键延迟还受调度、驱动和设备影响。有欠载先增加缓冲，或降低复音。线程和缓冲只用于当前页面，不随音色保存。
-
-### 先试组内节点
-
-打开音色库选 **Twin Orbit**。双击分音组标题或点顶栏「组内节点」，再按空格保持一个音。两颗加法振荡器共用一组分音，各自接一条 ADSR。点亮层振荡器的音高连线，调节控制深度，听它与主体之间的拍频。再按空格松键，听两个不同长度的尾音。
-
-| 想试的操作 | 具体接法 |
-|---|---|
-| 从空白开始 | 点画布顶部垃圾桶，确认清空本组。点击左侧「波表振荡器」，把右侧橙色音频拖到「组输出」的音频端 |
-| 加法振荡器 | 「分音源」绿色输出 → 加法振荡器分音输入，再把橙色音频接到组输出。分音在到达振荡器前可以分叉，拖入低通筛选、频率倍率等独立处理器 |
-| 调制 | 紫色控制端可以拉多条线。接 ADSR 到振幅，LFO 到音高、声像或其他 LFO 的速率。门控端在控制值上穿 0.5 时触发 |
-| 音频速率 | 把振荡器音频送到另一颗的 FM、PM、AM、RM。点线设置深度或改接端口，FM 以 Hz 计，PM 以弧度计，RM 以干湿比计 |
-| 串联与并联 | 拖兼容节点到线上插入。多条音频输入求和。分音输入和调制发送各只选一个来源。拖到空白松开可添加兼容节点 |
-| 编辑 | 拖标题移动，Shift 点标题多选，Ctrl+D 复制节点、内部线与来自外部的输入。Delete 删除，Ctrl+Z 撤销，右键断线或打开节点库。滚轮缩放，Home 全览 |
-| 观察 | 右侧可重命名、调整参数、手绘 LFO 和编辑包络。监视器读取最新声部，显示控制趋势、最近音频块或前 256 根分音。卡片内的小图用于辨识节点 |
-| 跨组传递 | 在组输出接入分音供其他组继承，指定加法振荡器作为逐分音调制源。组间音频发送在「跨组音频」节点接收。组间控制线可选择具体包络或 LFO |
-
-**保存和兼容性**　直接浏览旧组会根据原链路展开节点。首次编辑组内节点（包括移动）会保存显式节点图，随后从「组内节点」调整这组的算子、包络和 LFO。原来的线性模块链仍可编辑未转为自定义图的组。可读 PTA4 至 PTA9，文件扩展名都是 `.partia`。使用和弦化时写入 PTA9，需要 Partia 0.12 或更新版。使用波表参数、专用调制线或启用周期查表时也写入 PTA9，需要 Partia 0.11 或更新版。仅扩展齐奏时写入 PTA8，需要 Partia 0.10 或更新版。仅使用旧功能的音色继续按原规则写入 PTA4–PTA7。
-
-每组最多 64 个节点、160 条内部连线，其中分音处理器最多 24 个。保留一个固定组输出。暂不支持反馈环。没有声音时先确认橙色音频已接入组输出、主蓝图直达开启、振幅未被控制源压到零，并检查实时预算。
-
-[三个新音色单音试听](./docs/grid-examples.wav) · [双振荡器](./docs/grid-twin.png) · [门控与 PM](./docs/grid-pulse.png) · [滤波与 VCA](./docs/grid-sweep.png)
-
-### 在总蓝图中搭一个音色
-
-1. 选 **Init Saw**，按空格持续试听。把「全频」右侧的蓝色调制端口拖到空白处，松开选 **PM**，新组自动接入。关掉「全频」的直达主输出，只听接收组。点击 PM 线签调整深度、映射或进入矩阵。
-2. 从模块库把「低通筛选」拖到新组，再加「频率倍率」。点组标题的下箭头展开。将来源组的紫色控制端口拖到「低通筛选」左边的紫点，选择 LFO、包络或宏，调节深度。按空格松开，Esc 全停。
-3. 用 Shift 依次点组标题，连同原先选中的组一起移动或按 Ctrl+D 复制。Ctrl+Z 撤销。用 Ctrl+S 保存音色，包含自定义节点位置。缩放、平移、展开状态是临时视图。
-
-| 操作 | 方法 |
-|---|---|
-| 平移和缩放 | 拖空白平移，滚轮围绕指针缩放，Home 适配全部。标题拖动会吸附，按住 Alt 自由移动 |
-| 四类信号 | 绿为分音，紫为控制，蓝为音频速率调制，橙为音频。左进右出，可反向拖或依次点击同色两端 |
-| 改线与断线 | 点击线缆或从右下列表选中。右键线缆或选中后 Delete 断开。分音输入始终有来源，断开继承后恢复 A/B |
-| 模块 | 点击或拖入组，拖到绿线插入接收组首位。组内排序或跨组移动会带上模块参数调制。按 Ctrl 拖动只复制模块与参数 |
-| 分支 | 右侧面板点分支按钮接收当前组分音，也可以拖端口到空白处。由组输入向外拖出的新来源默认只发送 |
-| 细调 | 组标题双击进入组内节点，点「范围」改颜色、分音选择和组名。手绘、包络及 LFO 见[音色设计](./docs/editor.png) |
-
-[查看展开模块和参数接线](./docs/blueprint-detail.png) · [查看多组复制](./docs/blueprint-copy.png)
-
-### 声源、演奏与文件
-
-1. 在「音色设计」按 **空格** 保持一个音，拖动中央 Morph。A 端可直接画振幅、相位或频偏，B 端拖时间线选择帧，雪花开关冻结或恢复。再按空格松开，**Esc** 全停。
-2. 拖入本地 WAV，或点 B 上的「导入」。框选最多 5 秒，选择左、右或合并声道。先分别点「原声」「重构」，再把 Morph 拧到 B。含多音高或噪声的片段建议自己设参考键。
-3. 在「音色设计」左侧选组，查看独立的振幅包络和 LFO。用 Shift 在手绘图上拖出范围后「拆出」或「叠加」。点击分音编号精确输入频率，＋可添加不受整数倍约束的自由分音。
-4. 未自定义内部图时，在「模块链」拖动模块左侧把手或使用上下箭头。到「调制路由」选择来源、目标和连接方式，点击格子改有符号权重。点击顶栏预算可设置最大复音与固定过采样。
-5. 用 **Ctrl S** 保存 `.partia` 文件，包含 B 的实际音频片段。用 **Ctrl O** 或拖放恢复。用「导出 WAV」选择音高、时长与采样率，渲染一个带释放尾音的 24 位立体声音符。关闭或刷新页面前请先保存。
-
-| 操作 | 方式 |
-|---|---|
-| 弹奏 | A W S E D F T G Y H U J K O L P 和分号，Z / X 移动八度 |
-| 旋钮 | 上下拖动、滚轮、Shift 微调、双击复位、右键输入内部数值 |
-| 手绘 | 拖动画线、右键复位、Shift 框选、Ctrl + Shift 追加选择 |
-| 快捷编辑 | Ctrl Z 撤销，Ctrl Y 或 Ctrl Shift Z 重做 |
-| 实时观察 | A 区「发声」看分音，顶栏波形点击切换频谱。主输出频谱含调制边带 |
-| 路由 | 画笔连画，右键断开，双击切换。M 只静音直达输出，组开关也会关闭发送 |
-
-## 推荐从这些预设试起
-
-| 预设 | 可以立刻试的动作 |
-|---|---|
-| Spectral Tide | 暂停、调整偏移，再恢复扫描。对比谐波编号、Hz 和八度 |
-| Velvet Cut | 改变滤波包络和低通共振，切换高架与钟形均衡 |
-| Echo Bloom | 试听合唱宽度、反馈滤波和左右交替的回声尾音 |
-| Moving Notches | 对比每根同相与相邻差 60° 的分音凹口扫描 |
-| Wide Saw | 5 层齐奏，±13 音分，86% 宽度 |
-| Twin Orbit | 分音分叉、双加法振荡器、独立包络与渐入高八度 |
-| Pulse Relay | 方波 LFO 触发 ADSR，慢速三角 LFO 改变相位调制源音高 |
-| Soft Sweep | 一阶低通扫频，包络控制后级 VCA |
-| Glass Current | 默认合金声，扫 Morph，再比较主体组 LFO 相差 0°、60° 和 180° |
-| Vowel Drift | 保留低音，听手绘谱怎样带上移动的元音特征 |
-| Silver Mist / Dust Collider | 对比和弦与瞬态噪声，调 B 的位置和残差 |
-| Phase Engine / Ring Signal | 在路由页切换配对、错位、共享或手改矩阵 |
-| Split Octave | 用 A1 演奏，交换 880 Hz 筛选与 2 倍频，应从 12 根变成 5 根 |
-| Morph Check | 以 A4 演奏，Morph 0%、50%、100% 分别约 440、491.9、550 Hz |
-| Init Saw | 从单组锯齿波开始 |
+| 让分音落在固定音阶上 | 在 **Chord Study** 里切到「调性吸附」。换几个键，目标音仍是 C 五声大调的 C、D、E、G、A | [和弦化](./docs/GUIDE.md#和弦化) |
+| 从随机跳变过渡到连续起伏 | 在 **Glass Current** 的「音色设计」里把主体组的 LFO 设为「随机」，将平滑度从 0% 推到 100% | [随机 LFO](./docs/GUIDE.md#随机-lfo) |
+| 让高八度慢慢浮出来 | 在 **Twin Orbit** 的「组内节点」里找到两条包络，调长高八度那条的起音时间 | [组内节点](./docs/GUIDE.md#组内节点) |
+| 听五种齐奏的拍频和宽度 | 选 **Wide Saw**，打开加法振荡器，切换分布，再点「逐层精调」 | [齐奏](./docs/GUIDE.md#齐奏) · [试听 WAV][unison-audio] |
+| 让波形在演奏中变化 | 选 **Amber Motion**，看 LFO 扫过四帧波表。换到 **Fold Atlas**，对比烘焙后的 32 帧 | [波表](./docs/GUIDE.md#波表振荡器) · [试听 WAV][wave-audio] |
+| 听哪些分音被扫掉 | 选 **Spectral Tide**，暂停分音 Phaser，调节偏移，再恢复扫描 | [分音 Phaser](./docs/GUIDE.md#分音-phaser) · [试听 WAV][fx-audio] |
+
+[手绘与音频重合成](./docs/GUIDE.md#音色设计) · [跨组调制](./docs/GUIDE.md#蓝图与跨组调制) · [复音与多线程](./docs/GUIDE.md#复音与多线程) · [快捷键](./docs/GUIDE.md#快捷键) · [常见问题](./docs/GUIDE.md#常见问题)
+
+## 兼容性
+
+- 能读取 PTA4 至 PTA9 格式的 `.partia`。使用和弦化的音色需要 Partia 0.12 或更新版本。[音色兼容表](./docs/GUIDE.md#音色兼容性)
+- Windows 插件未签名，编辑器需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。两种格式已在独立宿主中验证发声和状态恢复，实际 DAW、声卡和实体 MIDI 设备仍待验证。[验证记录](./docs/QA.md) · [下载校验值][checksums]
 
 ## 源码与复测
 
-已有产物可直接使用。源码构建请在 Windows x64 的 Git Bash 进入项目根目录。建议 Node 26、npm 11。原生构建另需 Python 3.11 或更新版本、uv 或 pip，以及 Git Bash 的 curl 和 tar。首次构建需要网络。便携 LLVM-MinGW、CMake、Ninja 和锁定的 SDK 均准备在 `work/native/`。本机默认 Git Bash 路径为 `C:/Program Files/Git/bin/bash.exe`，其他路径可设置 `PARTIA_GIT_BASH`。
-
-按需要运行。第一行只用于新恢复的工程或依赖发生变化时。构建插件不会重写浏览器单文件。
+在 Windows x64 的 Git Bash 中进入项目根目录。建议使用 Node.js 26 和 npm 11。首次构建或锁文件更新后先安装依赖。
 
 ```bash
 npm ci --ignore-scripts --no-fund --no-audit
 npm run build
-npm run build:native
-npm run test:native:smoke
 ```
 
-### 开源与自动发布
+浏览器文件生成在 `dist/Partia.html`。构建 Windows 插件另需 Python 3.11+、uv 或 pip、curl 和 tar。执行 `npm run build:native`，首次构建会把编译工具和 SDK 放在项目的 `work/native/` 下，产物在 `dist/Windows-x64/`。
 
-项目自身的代码采用 [MIT License](./LICENSE)；随附的第三方组件保留各自许可，声明会随构建产物生成。`dist/`、`work/`、`qa/` 和 `node_modules/` 是可重新生成的产物，不进入 Git 仓库，因此请从 GitHub Releases 下载分发包。
+[代码地图](./docs/ARCHITECTURE.md) · [维护与发布](./docs/RELEASING.md) · [报告问题或建议功能](https://github.com/sinetune/Partia/issues/new/choose) · [已有讨论](https://github.com/sinetune/Partia/issues)
 
-[GitHub Actions 发布工作流](./.github/workflows/release.yml) 仅在推送 `v` 开头的版本标签时运行。它会检查版本、执行单元测试、构建浏览器版和 Windows 插件，再打包并创建 GitHub Release。日常推送 `main` 只更新源码。提交改动、评审外部贡献和正式发版的步骤见[维护与发布指南](./docs/RELEASING.md)。
+<details>
+<summary>按改动选择复测命令</summary>
 
-**当前验证策略**　复用已有证据，优先让用户实际试用。只做新增或修改的核心功能所需的最小通过性测试。只改文档无需构建。下表保留历史和定向命令，不要默认跑全套、长时间压力、穷举或性能基准。仅在具体故障需要时扩大范围。
+浏览器交互测试需要先运行 `npm run build`，通过 Playwright Core 调用本机的 Chrome 或 Edge。可用 `CHROME_PATH` 指定浏览器路径。插件测试需要先运行 `npm run build:native`。只改文档时，核对链接、示例和版本信息即可。
 
-| 命令 | 内容 |
+| 核心功能 | 浏览器与共享引擎 | Windows 插件 |
+|---|---|---|
+| 和弦化与调性吸附 | `npm run test:chord` | `npm run test:native:chord` |
+| 随机 LFO | `npm run test:random-lfo` | `npm run test:native:chord` 同时检查平滑度和实时显示 |
+| 波表与周期查表 | `npm run test:wavetable` | `npm run test:native:wavetable` |
+| 齐奏 | `npm run test:unison` | `npm run test:native:unison` |
+| 加载、按键与松键 | `npm run test:browser` | `npm run test:native:smoke` |
+
+| 其他命令 | 用途 |
 |---|---|
-| `npm run build:native` | 编译共享 C++ DSP 和 WebView2 界面，生成两种格式、独立测试宿主、许可说明、校验文件和 ZIP |
-| `npm run test:native:smoke` | 在独立 Win32 宿主各加载一次 CLAP 与 VST3，检查打开面板、单音、松键静音和键盘高亮。使用本地 WebView2 临时测试配置 |
-| `npm run test:wavetable` | 周期查表、实时调制、旧正弦、WAV 与浏览器编辑和重开。先构建浏览器版 |
-| `npm run test:native:wavetable` | 两种插件与参考引擎的波表输出对照，并检查 VST3 查表输出 |
-| `npm run test:unison` | 核对 Classic 旧音频、五种分布、固定频差、单层控制、SIMD 与 Chrome 单文件保存重载 |
-| `npm run test:random-lfo` | 先构建浏览器版，再按需运行该命令，检查随机重触发、平滑度、各编辑入口及音色重开 |
-| `npm run test:chord` | 先构建浏览器版，再检查和弦化的频率、下游处理、继承、调制、旁通及 Chrome 音色重开 |
-| `npm run test:native:chord` | 构建插件后，对照 VST3、CLAP 与参考引擎的叠加和吸附输出，并在独立宿主中检查随机 LFO、持音切换与恢复 |
-| `npm run test:native:unison` | 使用已构建的宿主和两种插件，对照一份含逐层齐奏和 PM 的测试音色 |
-| `npm run build` | 编译 Worker、AudioWorklet、WASM 矩阵、字体和界面，生成单文件 |
-| `npm run typecheck` | 检查源码和 TypeScript 测试 |
-| `npm test` | 纯 DSP、文件往返与蓝图操作模型测试，不打开浏览器 |
-| `npm run check` | 类型、DSP、构建、Chrome 操作回归 |
+| `npm run check:version` | 检查项目、安装说明和 README 中的版本是否一致 |
+| `npm run typecheck` | 检查 TypeScript 源码和测试 |
+| `npm test` | 运行 DSP、音色读写、节点与路由等单元测试 |
+| `npm run check` | 类型检查、单元测试、构建和 Chrome 操作回归 |
 | `npm run verify` | 在 check 之后追加 Edge 回归和 Chrome 持续演奏 |
 | `npm run test:morph` | 在 Chrome 和 Edge 保持 A4，测量单线程、2 与 4 个 Worker 下五个 Morph 位置的实际基频和回程 |
 | `npm run test:poly` | Chrome 与 Edge 模拟 MIDI，单线程 73 音及并行 80、88 音，延音踏板、降低上限、全停与线程切换 |
-| `npm run test:processors` | 五个新节点的频率、时间和调制断言，双浏览器插线、保存重开、回声导出及独立渲染对照 |
+| `npm run test:processors` | Phaser 和四种滤波与效果节点的频率、时间和调制断言，双浏览器插线、保存重开、回声导出及独立渲染对照 |
 | `npm run test:compat` | 用 0.7 的 14 个参考音校验当前 PCM。可在 `--` 后追加本机旧音色文件路径 |
 | `npm run test:stress:poly` | 48 音、四个 Worker 持续演奏并扫 Morph |
 | `npm run test:stress:effects` | Echo Bloom 不限复音，四个 Worker 保持 80 音扫 Morph 一分钟并等待回声结束 |
@@ -307,16 +92,36 @@ npm run test:native:smoke
 | `npm run test:layout` | 对当前 dist 在多个视口检查蓝图边界并截图，写入 qa/ |
 | `npm run test:timbre` | 由 DSP 直接渲染每个预设的测试音，写入 qa/ |
 
-测试使用 Playwright Core 调用本机已安装的浏览器。默认使用 Windows 标准安装路径，可用 `CHROME_PATH` 指定可执行文件。`verify` 验证两个不同浏览器时请不要把两次可执行路径都覆盖成同一个。单独调用浏览器、布局或持续测试前先构建。
+测试脚本见 [tests/](./tests) 和 [native/tests/](./native/tests)。运行双浏览器检查时，保留各自的可执行路径。想了解过往结果，可查阅[波表与周期查表记录](./docs/verification-011.txt)和[各版本的验证范围](./docs/QA.md)。
 
-### 目录
+</details>
 
-- `native/` C++20 引擎、宿主接口、WebView2 容器、资源生成、构建与测试。详细入口见 [架构](./docs/ARCHITECTURE.md)。
+<details>
+<summary>源码目录、工具链与发布方式</summary>
 
-- `src/dsp/` 纯参数模型、分析与配对、路由编译、振荡器、离线渲染和音色文件。
-- `src/platform/` Web Audio 设备、后台任务、AudioWorklet 和文件 I/O。
-- `src/ui/` 界面、演奏交互与撤销记录。
-- `scripts/build.mjs` 单文件打包入口。`build/` 存放第三方声明。
-- `tests/` 可执行验证。`docs/` 保存需求、测试证据和参考试听。`qa/` 与 `work/` 只放本机中间结果。
+| 目录 | 内容 |
+|---|---|
+| [src/dsp/](./src/dsp) | 分音模型、音频分析、路由编译、振荡器、离线渲染与音色格式 |
+| [src/ui/](./src/ui) | 界面、演奏交互和撤销记录 |
+| [src/platform/](./src/platform) | Web Audio、后台任务、文件读写与插件通信 |
+| [native/](./native) | C++20 渲染引擎、宿主接口、WebView2 容器和打包脚本 |
+| [scripts/](./scripts) | 单文件构建、版本检查和发布打包 |
+| [docs/](./docs) | 使用指南、示例、验证记录和[早期设计稿](./docs/PLAN-v0.4.md) |
 
-项目自身的代码以 [MIT License](./LICENSE) 开源。第三方组件的名称、版本和许可随构建写入插件包与浏览器目录的 `THIRD_PARTY.txt`，并显示在内置帮助页；构建也会把项目自身的 `LICENSE` 带入插件包和浏览器目录。插件包和 Release 资产均附 SHA-256 校验文件。
+原生构建默认从 `C:/Program Files/Git/bin/bash.exe` 启动 Git Bash，其他路径可用 `PARTIA_GIT_BASH` 指定。构建依赖放在 `work/native/`，本机测试输出放在 `qa/`。编译插件不会重写浏览器单文件。
+
+[发布工作流](./.github/workflows/release.yml) 在推送以 `v` 开头的版本标签时运行，负责检查版本、测试、编译并发布。日常推送 `main` 只更新源码。[正式下载](https://github.com/sinetune/Partia/releases/latest)包含 SHA-256 校验文件。
+
+</details>
+
+Partia 源码采用 [MIT 许可](./LICENSE)。第三方组件保留各自的许可，详见插件包中的 `THIRD_PARTY.txt` 或界面帮助里的「开源许可」。
+
+[browser]: https://github.com/sinetune/Partia/releases/download/v0.12.0/Partia-0.12.0.html
+[windows]: https://github.com/sinetune/Partia/releases/download/v0.12.0/Partia-0.12.0-Windows-x64.zip
+[examples]: https://github.com/sinetune/Partia/releases/download/v0.12.0/Partia-0.12.0-Examples.zip
+[checksums]: https://github.com/sinetune/Partia/releases/download/v0.12.0/SHA256SUMS.txt
+[release]: https://github.com/sinetune/Partia/releases/tag/v0.12.0
+[chord-audio]: https://raw.githubusercontent.com/sinetune/Partia/v0.12.0/docs/chord-study.wav
+[wave-audio]: https://raw.githubusercontent.com/sinetune/Partia/v0.12.0/docs/wavetable-011.wav
+[unison-audio]: https://raw.githubusercontent.com/sinetune/Partia/v0.12.0/docs/unison-010.wav
+[fx-audio]: https://raw.githubusercontent.com/sinetune/Partia/v0.12.0/docs/processors.wav
