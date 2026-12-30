@@ -98,6 +98,44 @@ try{
  await command('off');await quiet()
  await q('[data-midi="69"].held').waitFor({state:'detached'})
  console.log('host key 69 lit, Note Off returned to silence and cleared key highlight')
+ if(process.argv.includes('--chord')){
+  await btn('音色设计').click()
+  await q('select[aria-label="LFO 波形"]').selectOption('random')
+  await q('.lfo-panel [role=slider][aria-label="平滑度"]').press('End')
+  await command('on');await sound()
+  await q('.lfo-sample').filter({hasText:'实时'}).waitFor()
+  const lfo=(await state()).patch.groups[0].lfo
+  assert.equal(lfo.shape,'random');assert.equal(lfo.smoothing,1)
+  await command('off');await quiet()
+  console.log('PASS live random LFO and 100% smoothing in host state')
+  await q('[data-qa=patch]').setInputFiles(resolve('docs/Chord Study.partia'))
+  await page.waitForFunction(()=>document.querySelector('.preset-btn')?.textContent.includes('Chord Study')&&document.querySelector('[data-ready=yes]'))
+  const focus=async()=>{
+   await btn('组内节点').click()
+   await q('.ge-node[data-type=chord] .bp-title b').click()
+  }
+  await focus()
+  await command('on');await sound()
+  await page.waitForFunction(()=>document.querySelector('.ge-probe .num')?.textContent.includes('64 / 64'))
+  await btn('调性吸附').click()
+  await page.waitForFunction(()=>document.querySelector('.ge-probe .num')?.textContent.includes('16 / 16'))
+  assert.equal(await q('.chord-notes').textContent(),'C  D  E  G  A')
+  await q('select[aria-label="调式"]').selectOption({label:'五声小调'})
+  await q('select[aria-label="固定主音"]').selectOption({label:'A'})
+  await command('off');await quiet()
+  const chord=s=>s.patch.groups[0].grid.nodes.find(n=>n.kind==='chord').fx
+  const saved=chord(await state())
+  assert.equal(saved.mode,'snap');assert.equal(saved.tonic,9)
+  assert.deepEqual(saved.scale,[0,3,5,7,10])
+  await browser.close();browser=null
+  await command('recall');await attach()
+  await focus()
+  assert.equal(await q('.chord-notes').textContent(),'A  C  D  E  G')
+  assert.deepEqual(chord(await state()),saved)
+  await command('on');await sound()
+  await command('off');await quiet()
+  console.log('PASS Chord Study stack, live snap, A minor pentatonic, new instance restore and release')
+ }
  if(process.argv.includes('--wave')){
   await q('[data-qa=patch]').setInputFiles(resolve('docs/Amber Motion.partia'))
   await page.waitForFunction(()=>document.querySelector('.preset-btn')?.textContent.includes('Amber Motion')&&document.querySelector('[data-ready=yes]'))

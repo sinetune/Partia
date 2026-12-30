@@ -24,6 +24,8 @@ shutil.copyfile(plugin, out / plugin.name)
 shutil.copyfile(browser, out / f"Partia-{version}.html")
 
 examples = [
+    ("Chord Study.partia", "Chord Study.partia"),
+    ("chord-study.wav", "chord-study.wav"),
     ("Amber Motion.partia", "Amber Motion.partia"),
     ("Cycle Saw.partia", "Cycle Saw.partia"),
     ("Fold Atlas.partia", "Fold Atlas.partia"),

@@ -82,7 +82,7 @@ git status -sb
 **准备公开下载包时才执行本节。** 浏览器单独迭代时，停在普通推送即可。当前工作流即使收到预发布标签也会构建 Windows 插件。
 
 1. 选一个尚未使用的版本。修复通常升补丁号，新增功能通常升次版本号。可用 `npm version patch --no-git-tag-version` 或 `npm version minor --no-git-tag-version`，二选一。它们更新 `package.json` 和锁文件，不会创建标签。
-2. 同步修改 README 顶端、`native/CMakeLists.txt`、`native/src/plugin.cpp` 和 `native/INSTALL.zh-CN.txt` 的版本号。更新发布说明，写明兼容性、已测范围及已知限制。运行 `npm run check:version`。
+2. 同步修改 README 顶端和下载链接、`native/CMakeLists.txt`、`native/src/plugin.cpp` 和 `native/INSTALL.zh-CN.txt` 的版本号。在 `docs/releases/v<版本>.md` 写明兼容性、已测范围及已知限制。发布工作流会将该文件作为 Release 正文，缺少文件时由 GitHub 自动生成。运行 `npm run check:version`。
 3. 按本次发布范围验证。若要本机预演完整分发，先构建当前版本的浏览器与原生插件，再执行 `npm run package:release`。该命令会重建 `dist/release/`。不要混用旧插件和新网页。
 4. 提交并推送准备好的 `main`。确认工作区干净、当前提交与远端一致，并检查 [Releases](https://github.com/sinetune/Partia/releases) 和现有标签。以下命令会真正启动发布。
 

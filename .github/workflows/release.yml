@@ -76,8 +76,13 @@ jobs:
           if [[ "$version" == *-* ]]; then
             extra+=(--prerelease)
           fi
+          notes="docs/releases/v$version.md"
+          if [[ -f "$notes" ]]; then
+            extra+=(--notes-file "$notes")
+          else
+            extra+=(--generate-notes)
+          fi
           gh release create "$GITHUB_REF_NAME" dist/release/* \
             --title "Partia $version" \
-            --generate-notes \
             --verify-tag \
             "${extra[@]}"

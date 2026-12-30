@@ -1,6 +1,6 @@
 {
   "name": "partia-spectral-lab",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "test:unison": "tsx tests/unison.test.ts && node tests/unison.mjs",
     "test:random-lfo": "tsx tests/random-lfo.test.ts && node tests/random-lfo.mjs",
     "test:chord": "tsx tests/chord.test.ts && node tests/chord.mjs",
+    "test:native:chord": "tsx native/tests/chordify.ts && node native/tests/editor.mjs clap --smoke --chord && node native/tests/editor.mjs vst3 --smoke --chord",
     "test:native:unison": "tsx native/tests/unison.ts",
     "typecheck": "tsc --noEmit",
     "check:version": "node scripts/check-version.mjs",

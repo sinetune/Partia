@@ -1,18 +1,26 @@
 # PARTIA　加法合成器
 
-**0.11.0 · Windows x64 VST3 / CLAP · 单文件浏览器版 · 中文界面**  
-[Windows 插件包（Releases）](../../releases/latest) · [浏览器单文件（Releases）](../../releases/latest) · [安装说明](./native/INSTALL.zh-CN.txt) · [发布与开源](./docs/RELEASING.md)  
+**0.12.0 · Windows x64 VST3 / CLAP · 单文件浏览器版 · 中文界面**
+
+[Windows 插件包](https://github.com/sinetune/Partia/releases/download/v0.12.0/Partia-0.12.0-Windows-x64.zip) · [浏览器单文件](https://github.com/sinetune/Partia/releases/download/v0.12.0/Partia-0.12.0.html) · [音色与试听](https://github.com/sinetune/Partia/releases/download/v0.12.0/Partia-0.12.0-Examples.zip) · [安装说明](./native/INSTALL.zh-CN.txt) · [发布与开源](./docs/RELEASING.md)
+
 [波表和缓存验证](./docs/verification-011.txt)　·　[架构](./docs/ARCHITECTURE.md)　·　[验证记录](./docs/QA.md)　·　[需求原稿](./docs/PLAN-v0.4.md)　·　[MIT License](./LICENSE)
 
 Partia 把自己画的谐波和导入音频的分音轨迹放在同一台乐器里。旋转 Morph，听它们的频率和振幅一起变化。分音组可以重叠发声、接收其他组的输出，也可以调制另一组中指定的分音。
 
 [反馈故障或建议功能](https://github.com/sinetune/Partia/issues/new/choose) · [查看已有讨论](https://github.com/sinetune/Partia/issues) · [参与开发和维护](./docs/RELEASING.md)
 
-**开发进度**　`main` 已加入[和弦化](#和弦化)和[随机 LFO 平滑度](#随机-lfo)。要提前试用，请按下方[源码与复测](#源码与复测)构建浏览器版。已发布的 v0.11.0 下载包不含这些改动。
+## 0.12 · 和弦化与随机 LFO
+
+[听 6 秒和弦化对照](./docs/chord-study.wav) · [载入 Chord Study 音色](./docs/Chord%20Study.partia) · [查看发布说明](https://github.com/sinetune/Partia/releases/tag/v0.12.0)
+
+- **[和弦化](#和弦化)**　在「组内节点」选中和弦化，切换「叠加音程」与「调性吸附」。后者默认固定在 C 五声大调。换键时，所有声部仍共用 C、D、E、G、A 这五个目标音级。
+- **[随机 LFO](#随机-lfo)**　可调节 0–100% 平滑度，预览连续八个周期。修复重触发和单次保持，让同一随机源的多条调制线在相同相位读到一致的值。
+- **兼容性**　保留原有 17 个工厂预设的顺序。含和弦化节点的音色需要 0.12 或更新版本。Windows 插件请完整保留 `Partia.vst3` 文件夹或单独使用 `Partia.clap`。
 
 ## 0.11 · 波表与周期查表
 
-[听三段 A2 单音](./docs/wavetable-011.wav) · [下载三个示例和波表（Releases）](../../releases/latest) · [查看渲染对照](./docs/QA.md)
+[听三段 A2 单音](./docs/wavetable-011.wav) · [下载含波表的示例包](https://github.com/sinetune/Partia/releases/download/v0.12.0/Partia-0.12.0-Examples.zip) · [查看渲染对照](./docs/QA.md)
 
 下面三份音色可直接拖入浏览器版，插件中用「载入音色」。它们独立提供，原来的 17 个工厂预设与顺序保持不变。
 
@@ -149,7 +157,7 @@ Partia 把自己画的谐波和导入音频的分音轨迹放在同一台乐器�
 
 两种模式分别记住音程与调性，共用干湿比。「调性吸附」提供 12 个主音、五声大调、五声小调、7 种自然调式和 14 种和弦，也可以点选琴键自定义音阶。已保存的调性会保留。早期跟随按键的吸附音色载入时，会用音色参考键和原有音程确定固定调性。
 
-「叠加音程」保留 14 种预设，支持点选音级或输入 ±36 半音内的整数，含原音最多 8 个音程。紫色干湿比输入接受多路调制。后续算子按各音程的实际频率处理，矩阵仍按原始分音编号路由。叠加与 Unison 会共同增加计算量，串联后每根原始分音最多展开 64 层。含该节点的 PTA9 音色需要支持和弦化的开发版。
+「叠加音程」保留 14 种预设，支持点选音级或输入 ±36 半音内的整数，含原音最多 8 个音程。紫色干湿比输入接受多路调制。后续算子按各音程的实际频率处理，矩阵仍按原始分音编号路由。叠加与 Unison 会共同增加计算量，串联后每根原始分音最多展开 64 层。含该节点的 PTA9 音色需要 Partia 0.12 或更新版本。
 
 ### 随机 LFO
 
@@ -191,7 +199,7 @@ Partia 把自己画的谐波和导入音频的分音轨迹放在同一台乐器�
 | 观察 | 右侧可重命名、调整参数、手绘 LFO 和编辑包络。监视器读取最新声部，显示控制趋势、最近音频块或前 256 根分音。卡片内的小图用于辨识节点 |
 | 跨组传递 | 在组输出接入分音供其他组继承，指定加法振荡器作为逐分音调制源。组间音频发送在「跨组音频」节点接收。组间控制线可选择具体包络或 LFO |
 
-**保存和兼容性**　直接浏览旧组会根据原链路展开节点。首次编辑组内节点（包括移动）会保存显式节点图，随后从「组内节点」调整这组的算子、包络和 LFO。原来的线性模块链仍可编辑未转为自定义图的组。可读 PTA4 至 PTA9，文件扩展名都是 `.partia`。使用波表参数、专用调制线或启用周期查表时写入 PTA9，需要 Partia 0.11 或更新版。仅扩展齐奏时写入 PTA8，需要 Partia 0.10 或更新版。仅使用旧功能的音色继续按原规则写入 PTA4–PTA7。
+**保存和兼容性**　直接浏览旧组会根据原链路展开节点。首次编辑组内节点（包括移动）会保存显式节点图，随后从「组内节点」调整这组的算子、包络和 LFO。原来的线性模块链仍可编辑未转为自定义图的组。可读 PTA4 至 PTA9，文件扩展名都是 `.partia`。使用和弦化时写入 PTA9，需要 Partia 0.12 或更新版。使用波表参数、专用调制线或启用周期查表时也写入 PTA9，需要 Partia 0.11 或更新版。仅扩展齐奏时写入 PTA8，需要 Partia 0.10 或更新版。仅使用旧功能的音色继续按原规则写入 PTA4–PTA7。
 
 每组最多 64 个节点、160 条内部连线，其中分音处理器最多 24 个。保留一个固定组输出。暂不支持反馈环。没有声音时先确认橙色音频已接入组输出、主蓝图直达开启、振幅未被控制源压到零，并检查实时预算。
 
@@ -281,6 +289,7 @@ npm run test:native:smoke
 | `npm run test:unison` | 核对 Classic 旧音频、五种分布、固定频差、单层控制、SIMD 与 Chrome 单文件保存重载 |
 | `npm run test:random-lfo` | 先构建浏览器版，再按需运行该命令，检查随机重触发、平滑度、各编辑入口及音色重开 |
 | `npm run test:chord` | 先构建浏览器版，再检查和弦化的频率、下游处理、继承、调制、旁通及 Chrome 音色重开 |
+| `npm run test:native:chord` | 构建插件后，对照 VST3、CLAP 与参考引擎的叠加和吸附输出，并在独立宿主中检查随机 LFO、持音切换与恢复 |
 | `npm run test:native:unison` | 使用已构建的宿主和两种插件，对照一份含逐层齐奏和 PM 的测试音色 |
 | `npm run build` | 编译 Worker、AudioWorklet、WASM 矩阵、字体和界面，生成单文件 |
 | `npm run typecheck` | 检查源码和 TypeScript 测试 |

@@ -1,4 +1,10 @@
-# Partia 0.11 代码地图
+# Partia 0.12 代码地图
+
+## 0.12 和弦化与随机 LFO
+
+- `src/dsp/chord.ts` 按音程复制分音或按固定主音和音阶吸附。前者在 `grid.ts` 按拓扑展开行数，后者保留输入行数。每层保留原分音编号。叠加与 Unison 的状态在 `cells.ts` 和 `engine.ts` 中分别维护。原生入口为 `native/src/graph.cpp` 与 `engine.cpp`。
+- `src/ui/chord-controls.tsx` 保存主音和相对音级，默认 C 五声大调。和弦化使用 PTA9，`file.ts` 在读取早期随键吸附的文件时按参考键固定原音级。
+- `src/dsp/random.ts` 按随机种子和周期索引取值。LFO 平滑度控制周期尾部向下一个值过渡的比例。引擎把种子与当前周期传给 `src/ui/curve.tsx`，使预览与实时调制共用取值方式。
 
 ## 0.11 周期与波表
 

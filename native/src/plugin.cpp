@@ -21,7 +21,7 @@ static const char* features[] = {CLAP_PLUGIN_FEATURE_INSTRUMENT, CLAP_PLUGIN_FEA
 const clap_plugin_descriptor_t descriptor{
     CLAP_VERSION, pluginID, "Partia",
     "Partia",     "",       "",
-    "",           "0.11.0", "Modular additive and resynthesis instrument",
+    "",           "0.12.0", "Modular additive and resynthesis instrument",
     features};
 Instance::Instance(const Host* h) : host(h), editor(*this) {
   api = {&descriptor,

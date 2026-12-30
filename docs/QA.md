@@ -1,4 +1,12 @@
-# Partia 0.11.0 · 周期查表与波表验证
+# Partia 0.12.0 · 和弦化与随机 LFO
+
+2026-12-30，Windows x64。[发布说明](./releases/v0.12.0.md) · [Chord Study 音色](./Chord%20Study.partia) · [6 秒试听](./chord-study.wav)
+
+- 版本一致性、类型检查、浏览器与 VST3、CLAP 构建通过。`npm run test:chord` 覆盖叠加、旁通、固定调性吸附、下游滤波、跨组继承和 PTA9 往返。Chrome 单文件检查了 C 五声大调、C 五声小调、A 五声小调、A Aeolian、复制撤销和文件重开。
+- `npm run test:native:chord` 在独立宿主加载本机构建的两种插件。以 Chord Study 的小七和弦叠加及固定 C 五声大调吸附各做一次短输出对照。48 kHz、128 帧、8 个音符，两种格式在这组输入下与 TypeScript 参考引擎的最大采样差均为 0。
+- 两种插件的编辑器均通过宿主按键高亮、松键静音、随机 LFO 实时显示与 100% 平滑度保存、持音切换模式、保存 A 五声小调并在新实例恢复发声。未在实际 DAW、实体 MIDI 设备或声卡上验收。
+
+## Partia 0.11.0 · 周期查表与波表验证
 
 2026-12-29，Windows x64。[运行摘要与校验值](./verification-011.txt) · [插件与示例包（Releases）](../../../releases/latest) · [编辑器截图](./wavetable-editor.png)
 

@@ -12,9 +12,11 @@ import {program,unpackMaterial,type Snapshot} from '../../src/dsp/plugin-wire'
 export function compareChord(p:Patch,folder:string,formats=['vst3','clap']){
  const dir=resolve('qa',folder),cwd=resolve('work/native/out')
  mkdirSync(dir,{recursive:true})
- const factory=readFileSync('work/native/generated/factory13.bin')
+ // Morph Check has 16 partials like Chord Study. Wide Saw has 64.
+ const factory=readFileSync('work/native/generated/'+(p.partials.length===16?'factory7.bin':'factory13.bin'))
  const {material}=JSON.parse(inflateSync(factory.subarray(8)).toString()) as Snapshot
  const {bank}=unpackMaterial(material)
+ assert.equal(bank.stride,p.partials.length+1,'Test material does not match the patch partial count')
  const plan=compile(p,48000,false)
  const snapshot={...program(p,-1,plan),material}
  const raw=Buffer.from(JSON.stringify(snapshot)),header=Buffer.alloc(8)
