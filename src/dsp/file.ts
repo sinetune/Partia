@@ -6,7 +6,7 @@ import {ordered} from './graph'
 import {unisonModes,extendedUnison} from './unison'
 import {waveSources,spectralModes,warps} from './wave-read'
 import {waveFrames} from './wave-build'
-import {aeolian,MAX_CHORD_TONES,pitchClasses} from './chord'
+import {majorPentatonic,MAX_CHORD_TONES,pitchClasses} from './chord'
 
 const num=(min:number,max:number)=>v.pipe(v.number(),v.finite(),v.minValue(min),v.maxValue(max))
 const int=(min:number,max:number)=>v.pipe(num(min,max),v.integer())
@@ -144,7 +144,7 @@ export function unpack(file:Uint8Array){
  for(const g of p.groups)for(const {fx} of g.grid?.nodes??[]){
   if(fx?.kind==='chord'&&fx.tonic===undefined&&fx.scale===undefined){
    fx.tonic=fx.mode==='snap'?p.ref%12:0
-   fx.scale=fx.mode==='snap'?pitchClasses(fx.intervals):[...aeolian]
+   fx.scale=fx.mode==='snap'?pitchClasses(fx.intervals):[...majorPentatonic]
   }
  }
  if(file[3]<57&&needsPTA9(p))throw Error('该音色需要 PTA9 文件头')

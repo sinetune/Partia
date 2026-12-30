@@ -183,7 +183,7 @@ static Fx effect(const Json& f, Kind k) {
       }
       check(!x.scaleNotes.empty(), "Empty scale");
     } else if (!x.stackChord) {
-      x.scaleNotes = {0, 2, 3, 5, 7, 8, 10};
+      x.scaleNotes = {0, 2, 4, 7, 9};
     }
   } else if (k == Kind::phaser) {
     auto scale = str(f, "scale");

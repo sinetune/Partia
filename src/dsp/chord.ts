@@ -12,7 +12,8 @@ export interface Chord {
  scale?:number[]
  wet:number
 }
-export const aeolian=[0,2,3,5,7,8,10]
+export const majorPentatonic=[0,2,4,7,9]
+export const minorPentatonic=[0,3,5,7,10]
 const tonicHz=Array.from({length:12},(_,i)=>hz(60+i))
 export const pitchClasses=(notes:readonly number[])=>[...new Set(notes.map(n=>(n%12+12)%12))].sort((a,b)=>a-b)
 export const chordPresets=[
@@ -47,7 +48,7 @@ export function snapFrequency(freq:number,tonic:number,intervals:number[],wet:nu
  * the original harmonic ranks even for inherited or sparse partial sets. */
 export function applyChord(dst:Cell,src:Cell,fx:Chord,ratios:number[],amount:number){
  const wet=clamp(amount),n=src.freq.length
- const tonic=tonicHz[fx.tonic??0],notes=fx.scale??aeolian
+ const tonic=tonicHz[fx.tonic??0],notes=fx.scale??majorPentatonic
  const count=fx.mode==='stack'?ratios.length:1
  const scale=1/Math.sqrt(1+(count-1)*wet*wet)
  const unit=1/(1+(count-1)*wet)

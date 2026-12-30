@@ -1,5 +1,5 @@
 import {Plus,X} from 'lucide-preact'
-import {aeolian,chordPreset,chordPresets,MAX_CHORD_TONES,pitchClasses,type Chord} from '../dsp/chord'
+import {chordPreset,chordPresets,majorPentatonic,minorPentatonic,MAX_CHORD_TONES,pitchClasses,type Chord} from '../dsp/chord'
 import {IconButton,NumberField,Select,pct,signed,type Opt} from './controls'
 import {S} from './studio'
 
@@ -9,25 +9,28 @@ const modes:Opt<Chord['mode']>[]=[['stack','叠加音程'],['snap','调性吸附
 const options=chordPresets.map(([label],i)=>[i,label] as Opt<number>)
 const keys=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B']
 const major=[0,2,4,5,7,9,11]
-const scales=[
+const scales:{label:string;notes:number[];mode?:number}[]=[
+ {label:'五声大调',notes:majorPentatonic,mode:0},
+ {label:'五声小调',notes:minorPentatonic,mode:5},
  ...['Ionian','Dorian','Phrygian','Lydian','Mixolydian','Aeolian','Locrian'].map((label,i)=>
-  [label,pitchClasses(major.map(n=>n-major[i]))] as const),
- ...chordPresets.map(([label,notes])=>[label.split(' · ')[1],pitchClasses(notes)] as const)
+  ({label,notes:pitchClasses(major.map(n=>n-major[i])),mode:i})),
+ ...chordPresets.map(([label,notes])=>({label:label.split(' · ')[1],notes:pitchClasses(notes)}))
 ]
-const scaleOptions=scales.map(([label],i)=>[i,label] as Opt<number>)
+const scaleOptions=scales.map(({label},i)=>[i,label] as Opt<number>)
 
-// Spell each mode from its relative major, with one letter per degree.
-function spell(tonic:number,index:number,degree:number,offset:number){
- if(index<0||index>=7)return keys[pc(tonic+offset)]
- const relative=keys[pc(tonic-major[index])]
- const letter=('CDEFGAB'.indexOf(relative[0])+index+degree)%7,alter=pc(tonic+offset-major[letter])
+// Find the degree in the relative major so pentatonic scales skip the right letters.
+function spell(tonic:number,index:number,offset:number){
+ const mode=scales[index]?.mode
+ if(mode===undefined)return keys[pc(tonic+offset)]
+ const relative=keys[pc(tonic-major[mode])],degree=major.indexOf(pc(major[mode]+offset))
+ const letter=('CDEFGAB'.indexOf(relative[0])+degree)%7,alter=pc(tonic+offset-major[letter])
  return 'CDEFGAB'[letter]+(alter===11?'♭':alter===1?'♯':'')
 }
 function scaleInfo(fx:Chord){
- const tonic=fx.tonic??0,notes=fx.scale??aeolian
- const index=scales.findIndex(([,xs])=>xs.length===notes.length&&xs.every((n,i)=>n===notes[i]))
- const labels=notes.map((n,i)=>spell(tonic,index,i,n))
- return {tonic,notes,index,labels,name:labels[0]+' '+(scales[index]?.[0]??'自定义')}
+ const tonic=fx.tonic??0,notes=fx.scale??majorPentatonic
+ const index=scales.findIndex(({notes:xs})=>xs.length===notes.length&&xs.every((n,i)=>n===notes[i]))
+ const labels=notes.map(n=>spell(tonic,index,n))
+ return {tonic,notes,index,labels,name:labels[0]+' '+(scales[index]?.label??'自定义')}
 }
 
 export function ChordPlot({fx,wet}:{fx:Chord;wet:number}){
@@ -53,12 +56,12 @@ export function ChordEditor({fx,set}:EditorProps){
 
 function ScaleEditor({fx,set}:EditorProps){
  const {tonic,notes,index,labels}=scaleInfo(fx)
- const tonics=keys.map((_,i)=>[i,spell(i,index,0,0)] as Opt<number>)
+ const tonics=keys.map((_,i)=>[i,spell(i,index,0)] as Opt<number>)
  return <>
   <div class="chord-scale">
    <Select title="固定主音" options={tonics} value={tonic} set={tonic=>set({tonic})}/>
    <Select title="调式" options={index<0?[[-1,'自定义'],...scaleOptions]:scaleOptions} value={index}
-    set={i=>{if(i>=0)set({scale:[...scales[i][1]]})}}/>
+    set={i=>{if(i>=0)set({scale:[...scales[i].notes]})}}/>
   </div>
   <div class="chord-keys" role="group" aria-label="选择吸附音级">
    {keys.map((key,i)=>{

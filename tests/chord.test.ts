@@ -5,7 +5,7 @@ import {compile} from '../src/dsp/graph'
 import {Engine} from '../src/dsp/engine'
 import {renderOffline} from '../src/dsp/offline'
 import {pack,unpack,validate} from '../src/dsp/file'
-import {snapFrequency,type Chord} from '../src/dsp/chord'
+import {minorPentatonic,snapFrequency,type Chord} from '../src/dsp/chord'
 import {program} from '../src/dsp/plugin-wire'
 
 const sr=48000,L=new Float32Array(128),R=L.slice(),clip={name:'chord',pcm:new Float32Array(128),rate:sr}
@@ -59,10 +59,14 @@ assert(L.every(Number.isFinite))
 console.log('PASS three PCM peaks from one note, bypass, zero wet, negative intervals and live resizing')
 
 fx.mode='snap';fx.intervals=[0,4,7]
-// The same C Aeolian scale applies to every played key. E and B tie downward.
-for(const [note,target] of [[64,63],[65,65],[71,70],[76,75]]){
+// The default C major pentatonic scale stays fixed across keys and octaves.
+assert.deepEqual(fx.scale,[0,2,4,7,9])
+for(const [note,target] of [[64,64],[65,64],[71,72],[77,76]]){
  near(cell(start(note),node.id).freq[0],hz(target))
 }
+fx.scale=[...minorPentatonic]
+near(cell(start(64),node.id).freq[0],hz(63))
+near(cell(start(71),node.id).freq[0],hz(70))
 fx.tonic=9;fx.scale=[0,4,7]
 near(cell(start(64),node.id).freq[0],hz(64))
 assert.deepEqual(unpack(pack(p,clip)).patch,p)
