@@ -293,10 +293,10 @@ void op(Cell& c, int i, Kind kind, double v, double root, double age, int id) {
     break;
   }
 }
-double snapChord(double freq, double root, const Doubles& notes, double wet) {
-  if (!wet || !(freq > 0 && root > 0 && std::isfinite(freq)))
+double snapChord(double freq, double tonic, const Doubles& notes, double wet) {
+  if (!wet || !(freq > 0 && tonic > 0 && std::isfinite(freq)))
     return freq;
-  const double pitch = 12 * std::log2(freq / root);
+  const double pitch = 12 * std::log2(freq / tonic);
   double move = std::numeric_limits<double>::infinity();
   for (double note : notes) {
     const double delta = note + 12 * std::ceil((pitch - note) / 12 - .5 - 1e-12) - pitch;
@@ -306,7 +306,7 @@ double snapChord(double freq, double root, const Doubles& notes, double wet) {
   }
   return freq * std::exp2(move * wet / 12);
 }
-void chord(const Cell& src, Cell& dst, const Step& s, double root, double wet) {
+void chord(const Cell& src, Cell& dst, const Step& s, double wet) {
   const auto& fx = s.fx;
   const auto n = src.freq.size();
   const size_t count = fx.stackChord ? fx.ratios.size() : 1;
@@ -317,8 +317,8 @@ void chord(const Cell& src, Cell& dst, const Step& s, double root, double wet) {
     const double level = (k ? wet : 1.) * scale;
     for (size_t j = 0; j < n; ++j) {
       const auto i = k * n + j;
-      dst.freq[i] =
-          fx.stackChord ? src.freq[j] * fx.ratios[k] : snapChord(src.freq[j], root, fx.intervals, wet);
+      dst.freq[i] = fx.stackChord ? src.freq[j] * fx.ratios[k]
+                                  : snapChord(src.freq[j], fx.tonicHz, fx.scaleNotes, wet);
       dst.amp[i] = src.amp[j] * level;
       dst.phase[i] = src.phase[j];
       dst.left[i] = src.left[j];
@@ -871,7 +871,7 @@ struct Voice {
           c.frame = partial->frame;
           c.amount = partial->amount;
           if (s.kind == Kind::chord && s.on) {
-            chord(*partial, c, s, root, clamp(s.fx.wet + st.cv(l, s, Port::wet)));
+            chord(*partial, c, s, clamp(s.fx.wet + st.cv(l, s, Port::wet)));
             continue;
           }
           c.weights = partial->weights;

@@ -28,7 +28,7 @@ export function Library({add}:{add:(k:Kind)=>void}){
  return <aside class="panel ge-library">
   <div class="ge-search"><Search size={15}/><input placeholder="搜索节点" aria-label="搜索节点" value={query} onInput={e=>setQuery(e.currentTarget.value)}/>{query&&<IconButton name="清空搜索" click={()=>setQuery('')}><X/></IconButton>}</div>
   <div class="ge-catalog">{categories.map(([name,kinds])=>{
-   const found=kinds.filter(k=>(title(k)+k+(k==='tone'?'wavetable正弦sinewarp':k==='chord'?'和声chordifyharmonizer':'')).toLowerCase().includes(query.trim().toLowerCase()))
+   const found=kinds.filter(k=>(title(k)+k+(k==='tone'?'wavetable正弦sinewarp':k==='chord'?'和声调性吸附音阶scalechordifyharmonizer':'')).toLowerCase().includes(query.trim().toLowerCase()))
    return !!found.length&&<section><b>{name}</b>{found.map(k=>
     <button draggable title={'添加'+title(k)} data-kind={k} onDragStart={e=>{e.dataTransfer!.setData('application/x-grid-node',k);e.dataTransfer!.effectAllowed='copy'}} onClick={()=>add(k)} style={{'--ink2':tint(k)}}>
      <NodeIcon kind={k}/>{title(k)}<Plus size={13}/>
@@ -44,7 +44,7 @@ function update(id:string,fn:(n:Unit,g:Group)=>void,tag=''){
 }
 const changeFX=(n:Unit)=>(values:Partial<Processor>)=>update(n.id,u=>{
  Object.assign(u.fx!,values)
-},'intervals' in values||'mode' in values?'':'processor-'+Object.keys(values)[0])
+},'intervals' in values||'mode' in values||'tonic' in values||'scale' in values?'':'processor-'+Object.keys(values)[0])
 export function Toggle({n}:{n:Unit}){
  const op=S.g.ops.find(o=>o.id===n.id)
  return <Switch name={'启用'+title(n.kind)} active={op?op.on:n.on} toggle={()=>update(n.id,(u,g)=>{
@@ -89,7 +89,7 @@ export function Preview({n}:{n:Unit}){
  return null
 }
 const notes:Partial<Record<Kind,string>>={
- chord:'拖到绿色分音线上。每个音程以半音为单位，0 为原音。干湿比可连接包络、LFO 和宏控制。',
+ chord:'拖到绿色分音线上。叠加音程和调性吸附各自保存设置。干湿比可连接包络、LFO 和宏控制。',
  phaser:'宽度是凹口在一个间距内的占比。正速度向高处扫描。暂停会固定扫描相位，偏移和宽度仍可调制。反向会翻转叠加调制后的速度。',
  svf:'二阶状态变量滤波器。共振 Q 控制截止处的峰值或带宽。频率控制线以八度为单位，+1 将频率翻倍。',
  eq:'串联多颗可做多段均衡。钟形在中心频率提升或衰减，低架与高架分别调整两端。0 dB 直通。',

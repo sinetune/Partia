@@ -25,6 +25,7 @@ const output=[new Int32Array(slot*3),new Int32Array(slot*3)]
 for(const [index,mode] of (['dry','stack','snap'] as const).entries()){
  chord.on=mode!=='dry'
  chord.fx={kind:'chord',mode:mode==='snap'?'snap':'stack',intervals:[0,3,7,10],wet:1}
+ if(mode==='snap'){chord.fx.tonic=9;chord.fx.scale=[0,3,7,10]}
  if(mode==='stack')writeFileSync('docs/Chord Study.partia',pack(p,makeClip('test')))
  const {L,R}=renderOffline(p,null,sr,p.ref,1.5,true)
  let peak=0

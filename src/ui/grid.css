@@ -115,12 +115,17 @@ dialog.uni-window{width:min(616px,96vw);--accent:var(--amber);font-size:13px}
 .chord-mode{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .chord-mode button{padding-inline:3px}
 .chord-mode button.on{border-color:#39635b}
+.chord-scale{display:grid;grid-template-columns:60px minmax(0,1fr);gap:5px}
+.ge-fx .chord-scale .select{min-width:0}
+.chord-scale select{font-size:12px;padding-right:22px}
+.chord-notes{white-space:pre-wrap;text-align:center;line-height:1.6}
+.chord-plot span{font-size:10px;white-space:nowrap}
 .chord-keys{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;align-items:start;height:43px;padding:4px;background:var(--deep);border-radius:6px}
 .chord-keys button{height:100%;border-radius:2px;background:#667380;color:#15352e;display:flex;align-items:end;justify-content:center;font:8px var(--mono);padding-bottom:3px}
 .chord-keys button.dark{height:70%;background:#303946}
 .chord-keys button[aria-pressed=false] span{color:#e0fff8}
 .chord-keys button[aria-pressed=true]{background:var(--teal)}
-.chord-keys button:first-child{background:var(--amber);color:#452913;opacity:1}
+.chord-keys button[aria-pressed=true]:disabled{background:var(--amber);color:#452913;opacity:1}
 .chord-keys button:hover{outline:1px solid var(--ink)}
 .chord-intervals{display:grid;gap:4px}
 .chord-intervals>.row:not(:first-child){background:var(--deep);border-radius:5px;min-height:27px;padding:0 3px 0 10px}

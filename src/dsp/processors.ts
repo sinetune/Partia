@@ -1,5 +1,5 @@
 import {clamp,MAX_HARMONICS,TAU} from './model'
-import type {Chord} from './chord'
+import {aeolian,type Chord} from './chord'
 
 /** Parameters stored with the graph node. Delay lines, integrators and clocks are voice-local. */
 export type Phaser={
@@ -18,7 +18,7 @@ export const processorNames={
 } satisfies Record<Processor['kind'],string>
 export const isProcessor=(k:string):k is Processor['kind']=>Object.hasOwn(processorNames,k)
 export const defaults={
- chord:{kind:'chord',mode:'stack',intervals:[0,4,7],wet:1},
+ chord:{kind:'chord',mode:'stack',intervals:[0,4,7],tonic:0,scale:aeolian,wet:1},
  phaser:{kind:'phaser',scale:'harmonic',harmonic:6,hz:660,octave:1,width:.6,offset:.5,speed:.32,wet:1,paused:false,reverse:false},
  svf:{kind:'svf',mode:'low',cutoff:1200,q:.71,wet:1},
  eq:{kind:'eq',mode:'bell',cutoff:900,q:1,boost:4},

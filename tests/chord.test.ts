@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {makePatch,group,route} from '../src/dsp/model'
+import {makePatch,group,route,hz} from '../src/dsp/model'
 import {ensureGrid,addUnit,connectGrid} from '../src/dsp/grid'
 import {compile} from '../src/dsp/graph'
 import {Engine} from '../src/dsp/engine'
@@ -16,9 +16,9 @@ const plain=render()
 const node=addUnit(g,'chord',0,0),fx=node.fx as Chord
 connectGrid(d,'source',node.id,'partial')
 connectGrid(d,node.id,'osc','partial')
-const start=()=>{
+const start=(note=69)=>{
  const e=new Engine(compile(validate(p),sr),null,sr)
- e.noteOn(1,69);e.render(L,R)
+ e.noteOn(1,note);e.render(L,R)
  return e
 }
 function cell(e:Engine,id:string,i=0){
@@ -59,6 +59,13 @@ assert(L.every(Number.isFinite))
 console.log('PASS three PCM peaks from one note, bypass, zero wet, negative intervals and live resizing')
 
 fx.mode='snap';fx.intervals=[0,4,7]
+// The same C Aeolian scale applies to every played key. E and B tie downward.
+for(const [note,target] of [[64,63],[65,65],[71,70],[76,75]]){
+ near(cell(start(note),node.id).freq[0],hz(target))
+}
+fx.tonic=9;fx.scale=[0,4,7]
+near(cell(start(64),node.id).freq[0],hz(64))
+assert.deepEqual(unpack(pack(p,clip)).patch,p)
 for(const offset of [-12,0,12]){
  const input=440*2**((offset+3)/12)
  near(snapFrequency(input,440,fx.intervals,1),440*2**((offset+4)/12))

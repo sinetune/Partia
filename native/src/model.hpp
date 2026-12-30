@@ -218,7 +218,8 @@ struct Lfo {
 };
 struct Fx {
   bool stackChord = false;
-  Doubles intervals, ratios;
+  double tonicHz = 0;
+  Doubles scaleNotes, ratios;
   Scale scale{};
   Mode mode{};
   bool paused = false, reverse = false, pingPong = false;

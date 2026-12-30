@@ -285,7 +285,7 @@ class Voice {
      if(!partial){c.freq.fill(0);c.amp.fill(0);c.amount=0;continue}
      if(u.on&&u.fx?.kind==='chord'){
       const wet=clamp(u.fx.wet+cv(inputs.wet,cells,steps,g))
-      applyChord(c,partial,u.fx,step.chordRatios!,root,wet)
+      applyChord(c,partial,u.fx,step.chordRatios!,wet)
       c.settings![0]=wet;c.settings![1]=step.rows
       continue
      }

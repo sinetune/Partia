@@ -162,15 +162,29 @@ static Fx effect(const Json& f, Kind k) {
     const auto mode = str(f, "mode");
     check(mode == "stack" || mode == "snap", "Chord mode");
     x.stackChord = mode == "stack";
+    Doubles intervals;
     for (const auto& value : arr(f, "intervals", 8)) {
       const double n = value.get<double>();
       check(n >= -36 && n <= 36 && std::floor(n) == n &&
-                std::find(x.intervals.begin(), x.intervals.end(), n) == x.intervals.end(),
+                std::find(intervals.begin(), intervals.end(), n) == intervals.end(),
             "Chord interval");
-      x.intervals.push_back(n);
+      intervals.push_back(n);
       x.ratios.push_back(std::exp2(n / 12));
     }
-    check(!x.intervals.empty() && x.intervals.front() == 0, "Chord root");
+    check(!intervals.empty() && intervals.front() == 0, "Chord root");
+    x.tonicHz = hz(60 + (f.contains("tonic") ? integer(f, "tonic", 0, 11) : 0));
+    if (f.contains("scale")) {
+      for (const auto& value : arr(f, "scale", 12)) {
+        const double n = value.get<double>();
+        check(n >= 0 && n <= 11 && std::floor(n) == n &&
+                  (x.scaleNotes.empty() ? n == 0 : n > x.scaleNotes.back()),
+              "Scale degree");
+        x.scaleNotes.push_back(n);
+      }
+      check(!x.scaleNotes.empty(), "Empty scale");
+    } else if (!x.stackChord) {
+      x.scaleNotes = {0, 2, 3, 5, 7, 8, 10};
+    }
   } else if (k == Kind::phaser) {
     auto scale = str(f, "scale");
     x.scale = named<Scale>(scale, "harmonic hz octave");
@@ -525,7 +539,7 @@ Plan readPlan(const Json& data, std::shared_ptr<const Bank> bank, const WaveCach
       } else if (!u.in[Port::partial].empty()) {
         u.rows = l.steps[u.in[Port::partial][0].src].rows;
         if (u.kind == Kind::chord && u.on && u.fx.stackChord)
-          u.rows *= int(u.fx.intervals.size());
+          u.rows *= int(u.fx.ratios.size());
       }
       check(u.rows <= 64 && (!u.cycles || u.rows == 1), "Invalid partial row count");
       check(!raw.contains("rows") || raw.at("rows") == u.rows, "Inconsistent partial rows");

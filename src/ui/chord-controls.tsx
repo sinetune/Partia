@@ -1,46 +1,93 @@
 import {Plus,X} from 'lucide-preact'
-import {chordPreset,chordPresets,MAX_CHORD_TONES,type Chord} from '../dsp/chord'
+import {aeolian,chordPreset,chordPresets,MAX_CHORD_TONES,pitchClasses,type Chord} from '../dsp/chord'
 import {IconButton,NumberField,Select,pct,signed,type Opt} from './controls'
 import {S} from './studio'
 
 const names=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7']
 const pc=(n:number)=>((n%12)+12)%12
-const modes:Opt<Chord['mode']>[]=[['stack','叠加音程'],['snap','吸附和弦音']]
+const modes:Opt<Chord['mode']>[]=[['stack','叠加音程'],['snap','调性吸附']]
 const options=chordPresets.map(([label],i)=>[i,label] as Opt<number>)
+const keys=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B']
+const major=[0,2,4,5,7,9,11]
+const scales=[
+ ...['Ionian','Dorian','Phrygian','Lydian','Mixolydian','Aeolian','Locrian'].map((label,i)=>
+  [label,pitchClasses(major.map(n=>n-major[i]))] as const),
+ ...chordPresets.map(([label,notes])=>[label.split(' · ')[1],pitchClasses(notes)] as const)
+]
+const scaleOptions=scales.map(([label],i)=>[i,label] as Opt<number>)
+
+// Spell each mode from its relative major, with one letter per degree.
+function spell(tonic:number,index:number,degree:number,offset:number){
+ if(index<0||index>=7)return keys[pc(tonic+offset)]
+ const relative=keys[pc(tonic-major[index])]
+ const letter=('CDEFGAB'.indexOf(relative[0])+index+degree)%7,alter=pc(tonic+offset-major[letter])
+ return 'CDEFGAB'[letter]+(alter===11?'♭':alter===1?'♯':'')
+}
+function scaleInfo(fx:Chord){
+ const tonic=fx.tonic??0,notes=fx.scale??aeolian
+ const index=scales.findIndex(([,xs])=>xs.length===notes.length&&xs.every((n,i)=>n===notes[i]))
+ const labels=notes.map((n,i)=>spell(tonic,index,i,n))
+ return {tonic,notes,index,labels,name:labels[0]+' '+(scales[index]?.[0]??'自定义')}
+}
 
 export function ChordPlot({fx,wet}:{fx:Chord;wet:number}){
- const set=new Set(fx.intervals.map(pc))
+ const scale=fx.mode==='snap'?scaleInfo(fx):undefined,tonic=scale?.tonic??0
+ const set=new Set((scale?.notes??fx.intervals).map(n=>pc(tonic+n)))
  return <div class="ge-fx-plot chord-plot">
-  <svg viewBox="0 0 90 33" role="img" aria-label="和弦音级">
+  <svg viewBox="0 0 90 33" role="img" aria-label={scale?.name??'和弦音级'}>
    {names.map((_,i)=><rect x={i*7.5+1} y={set.has(i)?4:20} width="5.5" height={set.has(i)?26:10}
-    rx="1.5" fill={i===0?'var(--amber)':'currentColor'} opacity={set.has(i)?1:.22}/>)}
+    rx="1.5" fill={i===tonic?'var(--amber)':'currentColor'} opacity={set.has(i)?1:.22}/>)}
   </svg>
-  <span>{fx.mode==='stack'?fx.intervals.length+' 音':'吸附'} · {pct(wet)}</span>
+  <span>{scale?.name??(fx.intervals.length+' 音 · '+pct(wet))}</span>
  </div>
 }
 
-export function ChordEditor({fx,set}:{fx:Chord;set:(v:Partial<Chord>)=>void}){
- const notes=fx.intervals,index=chordPreset(notes),full=notes.length>=MAX_CHORD_TONES
- const remove=(i:number)=>set({intervals:notes.filter((_,k)=>k!==i)})
- const add=(n:number)=>{if(!full&&!notes.includes(n))set({intervals:[...notes,n]})}
- const next=fx.mode==='stack'?[12,4,7,10,14,17,21,24].find(n=>!notes.includes(n)):
-  [4,7,10,2,5,9,11,3,8,6,1].find(n=>!notes.some(x=>pc(x)===n))
+type EditorProps={fx:Chord;set:(v:Partial<Chord>)=>void}
+export function ChordEditor({fx,set}:EditorProps){
  return <>
   <div class="chord-mode">{modes.map(([v,label])=>
    <button class={'mini'+(fx.mode===v?' on':'')} aria-pressed={fx.mode===v} onClick={()=>set({mode:v})}>{label}</button>)}</div>
+  {fx.mode==='snap'?<ScaleEditor fx={fx} set={set}/>:<StackEditor fx={fx} set={set}/>}
+ </>
+}
+
+function ScaleEditor({fx,set}:EditorProps){
+ const {tonic,notes,index,labels}=scaleInfo(fx)
+ const tonics=keys.map((_,i)=>[i,spell(i,index,0,0)] as Opt<number>)
+ return <>
+  <div class="chord-scale">
+   <Select title="固定主音" options={tonics} value={tonic} set={tonic=>set({tonic})}/>
+   <Select title="调式" options={index<0?[[-1,'自定义'],...scaleOptions]:scaleOptions} value={index}
+    set={i=>{if(i>=0)set({scale:[...scales[i][1]]})}}/>
+  </div>
+  <div class="chord-keys" role="group" aria-label="选择吸附音级">
+   {keys.map((key,i)=>{
+    const degree=pc(i-tonic),at=notes.indexOf(degree),name=labels[at]??key
+    return <button class={[1,3,6,8,10].includes(i)?'dark':''} aria-pressed={at>=0}
+     disabled={i===tonic} title={name+(i===tonic?' · 主音':'')} aria-label={'切换音级 '+name}
+     onClick={()=>set({scale:at>=0?notes.filter(n=>n!==degree):pitchClasses([...notes,degree])})}>
+     <span>{at>=0?'●':''}</span></button>
+   })}
+  </div>
+  <b class="chord-notes">{labels.join('  ')}</b>
+  <div class="chord-hint">换键时调性保持固定。每根分音移向最近的音阶音，点选上方琴键可自定义音阶。</div>
+ </>
+}
+
+function StackEditor({fx,set}:EditorProps){
+ const notes=fx.intervals,index=chordPreset(notes),full=notes.length>=MAX_CHORD_TONES
+ const remove=(i:number)=>set({intervals:notes.filter((_,k)=>k!==i)})
+ const add=(n:number)=>{if(!full&&!notes.includes(n))set({intervals:[...notes,n]})}
+ const next=[12,4,7,10,14,17,21,24].find(n=>!notes.includes(n))
+ return <>
   <Select title="和弦类型" options={index<0?[[-1,'自定义'],...options]:options} value={index}
    set={i=>{if(i>=0)set({intervals:[...chordPresets[i][1]]})}}/>
   <div class="chord-keys" role="group" aria-label="选择和弦音程">
    {names.map((name,i)=>{
     const at=notes.indexOf(i),other=at<0&&notes.some(n=>pc(n)===i)
-    const selected=at>=0||fx.mode==='snap'&&other
-    return <button class={[1,3,6,8,10].includes(i)?'dark':''} aria-pressed={selected}
-     disabled={i===0||full&&!selected} title={name+' · '+signed(i)+' 半音'+(other?' · 其他八度已选':'')} aria-label={'切换 '+i+' 半音'}
-     onClick={()=>{
-      if(fx.mode==='snap'&&selected)set({intervals:notes.filter(n=>pc(n)!==i)})
-      else if(at>=0)remove(at)
-      else add(i)
-     }}><span>{selected?'●':other?'○':''}</span></button>
+    return <button class={[1,3,6,8,10].includes(i)?'dark':''} aria-pressed={at>=0}
+     disabled={i===0||full&&at<0} title={name+' · '+signed(i)+' 半音'+(other?' · 其他八度已选':'')} aria-label={'切换 '+i+' 半音'}
+     onClick={()=>at>=0?remove(at):add(i)}><span>{at>=0?'●':other?'○':''}</span></button>
    })}
   </div>
   <div class="chord-intervals">
@@ -60,6 +107,6 @@ export function ChordEditor({fx,set}:{fx:Chord;set:(v:Partial<Chord>)=>void}){
     </>}
    </div>)}
   </div>
-  <div class="chord-hint">{fx.mode==='stack'?'为每根分音叠加所选音程，原音始终保留。':'以当前琴键为根音，按八度重复。每根分音移向最近的和弦音，数量不变。'}</div>
+  <div class="chord-hint">为每根分音叠加所选音程，原音始终保留。</div>
  </>
 }

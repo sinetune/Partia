@@ -6,7 +6,7 @@ import {ordered} from './graph'
 import {unisonModes,extendedUnison} from './unison'
 import {waveSources,spectralModes,warps} from './wave-read'
 import {waveFrames} from './wave-build'
-import {MAX_CHORD_TONES} from './chord'
+import {aeolian,MAX_CHORD_TONES,pitchClasses} from './chord'
 
 const num=(min:number,max:number)=>v.pipe(v.number(),v.finite(),v.minValue(min),v.maxValue(max))
 const int=(min:number,max:number)=>v.pipe(num(min,max),v.integer())
@@ -24,6 +24,9 @@ const ids=v.pipe(v.array(int(1,ACTIVE_ID_LIMIT)),v.maxLength(ACTIVE_ID_LIMIT))
 const wet=num(0,1),filterFields={cutoff:num(20,20000),q:num(.5,16)}
 const processor=v.variant('kind',[
  v.object({kind:v.literal('chord'),mode:v.picklist(['stack','snap']),wet,
+  tonic:v.optional(int(0,11)),
+  scale:v.optional(v.pipe(v.array(int(0,11)),v.minLength(1),v.maxLength(12),
+   v.check(xs=>xs[0]===0&&xs.every((x,i)=>i===0||x>xs[i-1])))),
   intervals:v.pipe(v.array(int(-36,36)),v.minLength(1),v.maxLength(MAX_CHORD_TONES))}),
  v.object({kind:v.literal('phaser'),scale:v.picklist(['harmonic','hz','octave']),
   harmonic:num(1,128),hz:num(10,20000),octave:num(.05,8),width:num(.01,1),offset:num(-1,1),speed:num(-20,20),wet,paused:bool,reverse:bool}),
@@ -136,6 +139,14 @@ export function unpack(file:Uint8Array){
  if(size+4>=buf.length||buf.length!==len)throw Error('音色数据不完整')
  const json=JSON.parse(new TextDecoder().decode(buf.subarray(4,size+4)))
  const o=v.parse(info,json),p=validate(o.patch as Patch)
+ // Older snap patches used the played note. Preserve their sound at the
+ // saved reference key once, then keep the resulting scale fixed.
+ for(const g of p.groups)for(const {fx} of g.grid?.nodes??[]){
+  if(fx?.kind==='chord'&&fx.tonic===undefined&&fx.scale===undefined){
+   fx.tonic=fx.mode==='snap'?p.ref%12:0
+   fx.scale=fx.mode==='snap'?pitchClasses(fx.intervals):[...aeolian]
+  }
+ }
  if(file[3]<57&&needsPTA9(p))throw Error('该音色需要 PTA9 文件头')
  if(file[3]<56&&needsPTA8(p))throw Error('该音色需要 PTA8 文件头')
  if(file[3]<55&&needsPTA7(p))throw Error('该音色需要 PTA7 文件头')
